@@ -1,0 +1,1 @@
+import{Ht as e,on as t}from"./index-BlE1cwJM.js";function n(){let n=t();return async(t,r)=>{let i=await t;return i.error?(n(e(i.error.message??`تعذّر تنفيذ الطلب.`,`bad`)),null):(r&&n(e(typeof r==`function`?r(i.data):r)),i.data??!0)}}export{n as t};

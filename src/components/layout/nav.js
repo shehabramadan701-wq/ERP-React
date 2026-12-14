@@ -1,4 +1,20 @@
-import { LayoutDashboard, Receipt, Package, Warehouse, Wallet, IdCard, Users } from 'lucide-react'
+import {
+  LayoutDashboard,
+  Receipt,
+  Contact,
+  Store,
+  Printer,
+  Megaphone,
+  Truck,
+  Package,
+  Warehouse,
+  Wallet,
+  ChartColumn,
+  IdCard,
+  Users,
+  Settings,
+} from 'lucide-react'
+import { MODULE_GROUPS, MODULE_LABEL } from '../../domain/permissions'
 
 // Route loaders are shared with the router so hovering a link can warm its chunk.
 export const loaders = {
@@ -11,31 +27,36 @@ export const loaders = {
   users: () => import('../../features/users/UsersPage.jsx'),
 }
 
-export const NAV = [
-  {
-    group: null,
-    items: [{ to: '/', label: 'الرئيسية', icon: LayoutDashboard, module: 'dashboard', end: true }],
-  },
-  {
-    group: 'البيع',
-    items: [{ to: '/sales', label: 'المبيعات', icon: Receipt, module: 'sales' }],
-  },
-  {
-    group: 'التشغيل',
-    items: [
-      { to: '/products', label: 'المنتجات', icon: Package, module: 'products' },
-      { to: '/inventory', label: 'المخزون', icon: Warehouse, module: 'inventory' },
-    ],
-  },
-  {
-    group: 'المالية',
-    items: [{ to: '/accounting', label: 'الحسابات', icon: Wallet, module: 'accounting' }],
-  },
-  {
-    group: 'الفريق',
-    items: [
-      { to: '/hr', label: 'الموارد البشرية', icon: IdCard, module: 'hr' },
-      { to: '/users', label: 'المستخدمون والصلاحيات', icon: Users, module: 'users' },
-    ],
-  },
-]
+// Every section of the ERP. A section shows in the sidebar once it is built
+// (it has a loader); the rest arrive phase by phase.
+const SECTIONS = {
+  dashboard: { to: '/', icon: LayoutDashboard, end: true },
+  sales: { to: '/sales', icon: Receipt },
+  customers: { to: '/customers', icon: Contact },
+  store: { to: '/store', icon: Store },
+  production: { to: '/production', icon: Printer },
+  projects: { to: '/projects', icon: Megaphone },
+  purchasing: { to: '/purchasing', icon: Truck },
+  products: { to: '/products', icon: Package },
+  inventory: { to: '/inventory', icon: Warehouse },
+  accounting: { to: '/accounting', icon: Wallet },
+  reports: { to: '/reports', icon: ChartColumn },
+  hr: { to: '/hr', icon: IdCard },
+  users: { to: '/users', icon: Users, label: 'المستخدمون والصلاحيات' },
+  settings: { to: '/settings', icon: Settings },
+}
+
+export const SECTION_LIST = MODULE_GROUPS.flatMap((g) =>
+  g.modules.map((module) => ({
+    module,
+    group: g.label,
+    label: SECTIONS[module].label ?? MODULE_LABEL[module],
+    built: module in loaders,
+    ...SECTIONS[module],
+  })),
+)
+
+export const NAV = MODULE_GROUPS.map((g) => ({
+  group: g.label,
+  items: SECTION_LIST.filter((s) => s.group === g.label && s.built),
+})).filter((g) => g.items.length)

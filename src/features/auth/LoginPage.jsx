@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useLoginMutation } from './authApi'
 import { baseApi } from '../../api/baseApi'
 import { DEMO_ACCOUNTS } from './demoAccounts'
+import { BrandMark } from '../../components/ui/BrandMark'
 import { selectIsAuthenticated } from './authSlice'
 import { Field } from '../../components/ui/Field'
 import { fieldError } from '../../api/errors'
@@ -37,11 +38,7 @@ export default function LoginPage() {
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-[380px]">
-          <svg viewBox="0 0 32 32" className="size-10" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="var(--ink)" />
-            <path d="M10 23V13.5a6 6 0 0 1 12 0V23" fill="none" stroke="var(--ink-text)" strokeWidth="2.4" strokeLinecap="round" />
-            <circle cx="16" cy="17" r="2.4" fill="var(--ink-text)" />
-          </svg>
+          <BrandMark className="size-10" />
           <h1 className="mt-8 text-2xl">تسجيل الدخول</h1>
           <p className="mt-2 text-sm text-fg-2">ادخل بحساب العمل الذي أرسله لك مدير النظام.</p>
 
@@ -92,23 +89,17 @@ export default function LoginPage() {
 
       <aside className="relative hidden overflow-hidden border-s border-line bg-surface lg:block" aria-hidden="true">
         <div className="absolute inset-0 flex flex-col justify-end p-14">
-          <p className="max-w-[26ch] font-display text-[2.25rem] leading-[1.35] text-fg">
-            المخزون والفواتير والرواتب في مكان واحد، بالأرقام التي تحتاجها صباح كل يوم.
+          <p className="max-w-[24ch] font-display text-[2.25rem] leading-[1.35] text-fg">
+            من أول مكالمة مع العميل حتى تسليم الطلبية، كل قسم يرى ما يخصه في نظام واحد.
           </p>
-          <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-6">
-            <div>
-              <dt className="text-xs text-fg-3">مخازن</dt>
-              <dd className="mt-1 font-display text-xl">4</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-fg-3">صنف نشط</dt>
-              <dd className="mt-1 font-display text-xl">53</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-fg-3">موظف</dt>
-              <dd className="mt-1 font-display text-xl">49</dd>
-            </div>
-          </dl>
+          <ol className="mt-12 grid max-w-xl grid-cols-6 gap-4 border-t border-line pt-6">
+            {['نسمعك', 'نخطّط', 'نصمّم', 'نجرّب', 'نطبع', 'نسلّم'].map((step, i) => (
+              <li key={step}>
+                <span className="block text-xs text-fg-3">{i + 1}</span>
+                <span className="mt-1 block text-sm text-fg">{step}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       </aside>
     </main>

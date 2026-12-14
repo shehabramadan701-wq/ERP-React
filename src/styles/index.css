@@ -28,13 +28,16 @@
   --ink: #ededed; /* primary button fill */
   --ink-text: #141414;
 
-  --data: #338ced; /* the one chart / focus colour */
-  --data-wash: rgb(51 140 237 / 0.12);
-  /* Ordinal steps of the same blue, for ordered parts of one whole (validated) */
-  --seq-1: #9dc8f7;
-  --seq-2: #519ced;
-  --seq-3: #2370cd;
-  --seq-4: #1757ac;
+  --data: #1fb0bd; /* the one chart / focus colour: Mercado teal */
+  --data-wash: rgb(31 176 189 / 0.12);
+  /* Ordinal steps of the same teal, for ordered parts of one whole (validated) */
+  --seq-1: #a3e0e5;
+  --seq-2: #4cc3cd;
+  --seq-3: #1a9aa6;
+  --seq-4: #0e6f78;
+  /* The two business lines, only where a chart splits them (validated as a pair) */
+  --print: #1fb0bd;
+  --ads: #e0247f;
 
   --good: #46b37f;
   --warn: #d6a23a;
@@ -62,12 +65,14 @@
   --ink: #191919;
   --ink-text: #ffffff;
 
-  --data: #257de0;
-  --data-wash: rgb(37 125 224 / 0.1);
-  --seq-1: #84b9f3;
-  --seq-2: #338ced;
-  --seq-3: #2370cd;
-  --seq-4: #0f4a96;
+  --data: #0f8a96;
+  --data-wash: rgb(15 138 150 / 0.1);
+  --seq-1: #6cc2ca;
+  --seq-2: #2ea2ad;
+  --seq-3: #0f8a96;
+  --seq-4: #0a5c64;
+  --print: #0f8a96;
+  --ads: #ec2987;
 
   --good: #23845a;
   --warn: #a8720c;

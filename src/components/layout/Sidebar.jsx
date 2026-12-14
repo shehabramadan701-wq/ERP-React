@@ -4,16 +4,7 @@ import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { NAV, loaders } from './nav'
 import { toggleNav, setMobileNav } from '../../features/ui/uiSlice'
 import { can } from '../../domain/permissions'
-
-function Mark() {
-  return (
-    <svg viewBox="0 0 32 32" className="size-8 flex-none" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--ink)" />
-      <path d="M10 23V13.5a6 6 0 0 1 12 0V23" fill="none" stroke="var(--ink-text)" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="16" cy="17" r="2.4" fill="var(--ink-text)" />
-    </svg>
-  )
-}
+import { BrandMark } from '../ui/BrandMark'
 
 export function Sidebar() {
   const dispatch = useDispatch()
@@ -35,10 +26,10 @@ export function Sidebar() {
         aria-label="التنقل الرئيسي"
       >
         <div className={`flex h-16 items-center gap-3 ${collapsed ? 'lg:justify-center lg:px-0' : ''} px-5`}>
-          <Mark />
+          <BrandMark />
           <div className={`min-w-0 leading-tight ${collapsed ? 'lg:hidden' : ''}`}>
-            <div className="font-display text-base font-medium">مشكاة</div>
-            <div className="truncate text-2xs text-fg-3">للتوريدات الكهربائية</div>
+            <div className="font-display text-base font-medium">ميركادو</div>
+            <div className="truncate text-2xs text-fg-3">للدعاية والتسويق والطباعة</div>
           </div>
         </div>
 

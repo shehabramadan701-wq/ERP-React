@@ -1,10 +1,10 @@
 import { route } from '../router'
-import { authorize } from './auth'
+import { authorize, currentUser } from './auth'
 import { db, nextId } from '../seed/db'
 import { ok, created, noContent, notFound, validate, required, min, HttpError } from '../http'
 import { paginate, sortBy, matchesSearch } from '../paginate'
 import { productResource, productQty, find, TYPE_LABEL } from '../resources'
-import { isTracked } from '../operations'
+import { isTracked, revalue } from '../operations'
 import { round2 } from '../../../domain/money'
 
 route('GET', '/categories', () =>
@@ -67,6 +67,7 @@ const productRules = (product) => ({
 })
 
 function fill(p, body) {
+  const kindChanged = p.type !== undefined && p.type !== body.type
   const sale = isMaterial(body) ? null : Number(body.sale_price)
   const b2b = body.b2b_price === '' || body.b2b_price == null ? (sale == null ? null : Math.round(sale * 0.9 * 100) / 100) : Number(body.b2b_price)
   Object.assign(p, {
@@ -87,7 +88,8 @@ function fill(p, body) {
     status: body.status || 'active',
     updated_at: new Date().toISOString(),
   })
-  if (isTracked(p) && !db.stock[p.id]) {
+  // A changed kind can only happen with nothing on hand, so its warehouses start over.
+  if (isTracked(p) && (!db.stock[p.id] || kindChanged)) {
     db.stock[p.id] = Object.fromEntries(db.warehouses.filter((w) => w.holds === p.type).map((w) => [w.id, 0]))
   }
   if (!isTracked(p)) delete db.stock[p.id]
@@ -106,7 +108,9 @@ route('PUT', '/products/:id', ({ params, body }) => {
   authorize('products', 'update')
   const p = find(db.products, params.id) ?? notFound()
   validate(body, productRules(p))
+  const oldCost = p.cost_price
   fill(p, body)
+  if (p.cost_price !== oldCost) revalue(db, p, oldCost, currentUser().id)
   return ok({ data: productResource(p) })
 })
 

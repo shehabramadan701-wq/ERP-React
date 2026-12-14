@@ -93,7 +93,7 @@ to customers who pay on the day (due date = issue date), `credit` is the rest.
 | PUT | `/users/{id}` | same fields + `status`. Suspending yourself → 422 on `status` |
 | DELETE | `/users/{id}` | deleting yourself → 403 |
 | GET | `/roles` | `{ data: [{ id, name, label, description, permissions, users_count }] }` (not paginated) |
-| PUT | `/roles/{id}` | `{ permissions }`. The `admin` role is fixed → 403. Unknown modules or actions are dropped, and any action implies `view` |
+| PUT | `/roles/{id}` | `{ permissions }`. The `admin` role is fixed → 403. Unknown modules or actions are dropped |
 
 ## Products
 
@@ -103,7 +103,7 @@ to customers who pay on the day (due date = issue date), `credit` is the rest.
 | GET | `/products` | filters: `search` (name, sku, barcode), `type`, `line`, `category_id`, `status` (`active`, `draft`, `archived`), `stock` (`low` = low or out, `out`). Default order: printed, services, stocked, materials, then `sku` |
 | GET | `/products/{id}` | adds `stock: [{ warehouse: { id, name }, quantity }]`, only for stock-kept items and only the warehouses that hold their kind |
 | POST | `/products` | see fields below. Required: `type`, `line`, `name`, `sku` (unique), `unit`. `sale_price` ≥ `cost_price`, `b2b_price` ≤ `sale_price` (422 on `b2b_price`: `سعر الشركات أعلى من سعر الأفراد.`), `min_qty` ≥ 1. Materials need no selling price |
-| PUT | `/products/{id}` | same. `type` can't change while the item has stock on hand |
+| PUT | `/products/{id}` | same. `type` can't change while the item has stock on hand. A new `cost_price` on an item with stock posts a revaluation: the stock account (1106/1107) moves by quantity × the change, against 5208 stock differences |
 | DELETE | `/products/{id}` | 409 with a message when the product still has stock |
 
 ```json
@@ -158,7 +158,7 @@ Cr stock; an adjustment goes against 5208 stock differences; a transfer posts no
 | GET | `/invoices` | filters: `search` (number, customer), `status` |
 | GET | `/invoices/summary` | `{ data: { receivables, open_count, overdue, aging: [{ key, label, amount, count }], issued_this_month, issued_this_month_count } }` — aging keys: `current`, `1_30`, `31_60`, `60_plus` |
 | GET | `/invoices/{id}` | adds `items` |
-| POST | `/invoices` | `customer_id`, `issue_date`, `due_date`, `items: [{ product_id, quantity, unit_price, discount_pct? }]`, `draft` (bool). 14% VAT on the discounted subtotal, computed server-side and rounded to the piaster. Materials can't be invoiced (422 on `items.N.product_id`); only `stocked` items check stock. Issuing (not drafting) posts the entry below and takes stocked items out |
+| POST | `/invoices` | `customer_id`, `issue_date`, `due_date`, `items: [{ product_id, quantity, unit_price, discount_pct? }]`, `draft` (bool). 14% VAT on the discounted subtotal, computed server-side and rounded to the piaster. Materials can't be invoiced (422 on `items.N.product_id`); only `stocked` items check stock, and lines of the same item are checked together (422 on the line that passes what is on hand). Issuing (not drafting) posts the entry below and takes stocked items out |
 | POST | `/invoices/{id}/payments` | `{ amount, account }`. `account` is the code of the cash or bank account that received it: `1101` main cash, `1102` National Bank of Egypt, `1103` Banque Misr, `1104` Paymob. Defaults to `1102`; any other code → 422 on `account`. More than the balance → 422 on `amount` |
 | GET | `/journal-entries` | filters: `search`, `status` (`posted`, `draft`). Newest first. Entry: `{ id, number, date, description, status, source, total, created_by, lines: [{ account: { id, code, name }, debit, credit }] }`. `source` names the document behind the entry (`{ type: "invoice" | "cogs" | "payment" | "movement", id }`) or is `null` for a manual entry |
 | POST | `/journal-entries` | `date`, `description`, `lines: [{ account_id, debit, credit }]`, `post` (bool). Unbalanced → 422 on `lines`. Lines must use leaf accounts and be either debit or credit. Saving needs `accounting.create`; `post: true` also needs `accounting.approve` |

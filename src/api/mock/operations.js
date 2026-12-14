@@ -99,6 +99,24 @@ export function postInvoice(db, inv, customer, userId) {
   }
 }
 
+// A new cost on an item with stock on hand: the stock account follows, against stock differences.
+export function revalue(db, product, oldCost, userId) {
+  const qty = onHand(db, product)
+  const diff = round2(qty * product.cost_price - qty * oldCost)
+  if (!isTracked(product) || !diff) return null
+  const stock = stockAccount(product)
+  return post(db, {
+    date: isoDate(today()),
+    description: `إعادة تقييم «${product.name}» من ${oldCost} إلى ${product.cost_price} (${qty} ${product.unit})`,
+    source: { type: 'revaluation', id: product.id },
+    lines:
+      diff > 0
+        ? [{ account: stock, debit: diff }, { account: '5208', credit: diff }]
+        : [{ account: '5208', debit: -diff }, { account: stock, credit: -diff }],
+    created_by: userId,
+  })
+}
+
 export function recordPayment(db, inv, { amount, account, userId, date = isoDate(today()) }) {
   const payment = { id: db.payments.reduce((max, x) => Math.max(max, x.id), 0) + 1, invoice_id: inv.id, date, amount, account }
   db.payments.push(payment)

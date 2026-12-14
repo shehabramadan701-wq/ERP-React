@@ -171,3 +171,45 @@ describe('reads', () => {
     expect(data.revenue.series).toHaveLength(30)
   })
 })
+
+describe('the books stay with the stock', () => {
+  const value = (type) => round2(db.products.filter((p) => p.type === type).reduce((s, p) => s + Object.values(db.stock[p.id] ?? {}).reduce((q, x) => q + x, 0) * p.cost_price, 0))
+  const asBody = (p, extra = {}) => ({
+    name: p.name, sku: p.sku, type: p.type, line: p.line, category_id: p.category_id, unit: p.unit,
+    cost_price: p.cost_price, sale_price: p.sale_price, b2b_price: p.b2b_price, min_qty: p.min_qty,
+    reorder_level: p.reorder_level, status: p.status, on_website: p.on_website, ...extra,
+  })
+
+  test('two lines of one stocked item that together pass what is on hand are refused', () => {
+    const mug = productByKey.mug
+    const have = onHand('mug')
+    const half = Math.floor(have / 2) + 1
+    const res = issue([
+      { product_id: mug.id, quantity: half, unit_price: mug.sale_price },
+      { product_id: mug.id, quantity: half, unit_price: mug.sale_price },
+    ])
+    expect(res.status).toBe(422)
+    expect(res.body.errors['items.1.quantity'][0]).toContain(`${have}`)
+    expect(onHand('mug')).toBe(have)
+  })
+
+  test('an empty stocked item changed to a material is stored in material warehouses', () => {
+    const made = callApi('POST', '/products', {
+      body: { name: 'ورق كرافت', sku: 'MT-499', type: 'stocked', line: 'print', category_id: db.categories.find((c) => c.line === 'print').id, unit: 'فرخ', cost_price: 2, sale_price: 3, min_qty: 1, reorder_level: 10 },
+    })
+    expect(made.status).toBe(201)
+    const p = db.products.find((x) => x.id === made.body.data.id)
+    expect(callApi('PUT', `/products/${p.id}`, { body: asBody(p, { type: 'material', sale_price: null }) }).status).toBe(200)
+    const res = callApi('POST', '/stock-movements', { as: 'store@mercado.test', body: { type: 'in', product_id: p.id, quantity: 10, to_warehouse_id: 1 } })
+    expect(res.status).toBe(201)
+    expect(db.stock[p.id]).toEqual({ 1: 10, 2: 0 })
+  })
+
+  test('a new cost on an item with stock revalues the stock account', () => {
+    const pen = productByKey.pen
+    const res = callApi('PUT', `/products/${pen.id}`, { body: asBody(pen, { cost_price: pen.cost_price + 0.5 }) })
+    expect(res.status).toBe(200)
+    expect(net('1107')).toBe(value('stocked'))
+    expect(net('1106')).toBe(value('material'))
+  })
+})

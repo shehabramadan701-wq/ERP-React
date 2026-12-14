@@ -65,6 +65,8 @@ route('POST', '/invoices', ({ body }) => {
     items: [(v) => (!Array.isArray(v) || !v.length ? 'أضف بندًا واحدًا على الأقل.' : null)],
   })
   const itemErrors = {}
+  // A stocked item can sit on several lines; together they can't pass what is on hand.
+  const asked = new Map()
   const items = body.items.map((it, idx) => {
     const p = find(db.products, it.product_id)
     const quantity = Number(it.quantity)
@@ -73,7 +75,7 @@ route('POST', '/invoices', ({ body }) => {
     if (!p) itemErrors[`items.${idx}.product_id`] = ['اختر صنفًا.']
     else if (p.type === 'material') itemErrors[`items.${idx}.product_id`] = [`«${p.name}» خامة للإنتاج ولا تُباع على فاتورة.`]
     if (!(quantity > 0)) itemErrors[`items.${idx}.quantity`] = ['الكمية مطلوبة.']
-    else if (p?.type === 'stocked' && quantity > onHand(db, p)) {
+    else if (p?.type === 'stocked' && asked.set(p.id, (asked.get(p.id) ?? 0) + quantity).get(p.id) > onHand(db, p)) {
       itemErrors[`items.${idx}.quantity`] = [`المتاح من «${p.name}» ${onHand(db, p)} ${p.unit} فقط.`]
     }
     if (!(unit_price > 0)) itemErrors[`items.${idx}.unit_price`] = ['اكتب سعر الوحدة.']

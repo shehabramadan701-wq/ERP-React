@@ -12,7 +12,7 @@ export default function LoginPage() {
   const location = useLocation()
   const authed = useSelector(selectIsAuthenticated)
   const [login, { isLoading, error }] = useLoginMutation()
-  const [form, setForm] = useState({ email: USE_MOCK ? 'admin@mishkah.test' : '', password: USE_MOCK ? 'password' : '' })
+  const [form, setForm] = useState({ email: USE_MOCK ? 'admin@mercado.test' : '', password: USE_MOCK ? 'password' : '' })
 
   if (authed) return <Navigate to="/" replace />
 
@@ -52,7 +52,7 @@ export default function LoginPage() {
           {USE_MOCK ? (
             <p className="mt-8 border-t border-line pt-5 text-xs leading-relaxed text-fg-3">
               نسخة تجريبية ببيانات وهمية. الحساب جاهز في الحقول:
-              <span className="ltr mt-1 text-fg-2">admin@mishkah.test / password</span>
+              <span className="ltr mt-1 text-fg-2">admin@mercado.test / password</span>
             </p>
           ) : null}
         </div>

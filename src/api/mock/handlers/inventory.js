@@ -2,7 +2,9 @@ import { route } from '../router'
 import { db, nextId } from '../seed/db'
 import { ok, created, validate, required, invalid } from '../http'
 import { paginate, sortBy, matchesSearch } from '../paginate'
-import { warehouseResource, movementResource, productResource, stockLevel, find } from '../resources'
+import { warehouseResource, movementResource, productResource, stockLevel, find, TYPE_LABEL } from '../resources'
+import { isTracked, moveStock, postMovement } from '../operations'
+import { round2 } from '../../../domain/money'
 import { currentUser } from './auth'
 
 route('GET', '/warehouses', () => ok({ data: db.warehouses.map(warehouseResource) }))
@@ -11,7 +13,8 @@ route('GET', '/warehouses', () => ok({ data: db.warehouses.map(warehouseResource
 route('GET', '/stock', ({ query }) => {
   const wid = query.warehouse_id ? Number(query.warehouse_id) : null
   let rows = db.products
-    .filter((p) => p.status !== 'archived' && matchesSearch(query.search, p.name, p.sku))
+    .filter((p) => isTracked(p) && p.status !== 'archived' && matchesSearch(query.search, p.name, p.sku))
+    .filter((p) => !wid || find(db.warehouses, wid)?.holds === p.type)
     .map((p) => {
       const base = productResource(p)
       const by_warehouse = Object.fromEntries(db.warehouses.map((w) => [w.id, db.stock[p.id]?.[w.id] ?? 0]))
@@ -22,11 +25,13 @@ route('GET', '/stock', ({ query }) => {
         name: p.name,
         unit: p.unit,
         category: base.category,
+        type: p.type,
+        type_label: base.type_label,
         reorder_level: p.reorder_level,
         quantity: qty,
         by_warehouse,
         level: wid ? stockLevel({ reorder_level: Math.ceil(p.reorder_level / 2) }, qty) : base.stock_level,
-        value: qty * p.cost_price,
+        value: round2(qty * p.cost_price),
       }
     })
   if (query.level) rows = rows.filter((r) => (query.level === 'low' ? r.level !== 'ok' : r.level === query.level))
@@ -66,10 +71,17 @@ route('POST', '/stock-movements', ({ body }) => {
 
   const product = find(db.products, body.product_id)
   if (!product) invalid({ product_id: ['الصنف غير موجود.'] })
+  if (!isTracked(product)) invalid({ product_id: [`«${product.name}» ${TYPE_LABEL[product.type]} ولا يُخزَّن.`] })
   const qty = Number(body.quantity)
   const from = Number(body.from_warehouse_id) || null
   const to = Number(body.to_warehouse_id) || null
   const level = db.stock[product.id]
+  const kind = product.type === 'material' ? 'الخامات' : 'المنتجات الجاهزة'
+  for (const [field, wid] of [['from_warehouse_id', from], ['to_warehouse_id', to]]) {
+    const w = wid && find(db.warehouses, wid)
+    if (wid && !w) invalid({ [field]: ['المخزن غير موجود.'] })
+    if (w && w.holds !== product.type) invalid({ [field]: [`«${w.name}» لا يحفظ ${kind}.`] })
+  }
 
   if ((body.type === 'out' || body.type === 'transfer') && level[from] < qty) {
     const w = find(db.warehouses, from)
@@ -79,27 +91,20 @@ route('POST', '/stock-movements', ({ body }) => {
     invalid({ quantity: ['التسوية ستجعل الرصيد بالسالب.'] })
   }
 
-  if (body.type === 'in') level[to] += qty
-  if (body.type === 'out') level[from] -= qty
-  if (body.type === 'transfer') {
-    level[from] -= qty
-    level[to] += qty
+  const user = currentUser()
+  const where = {
+    in: { to },
+    out: { from },
+    transfer: { from, to },
+    adjustment: {},
+  }[body.type]
+  if (!where) invalid({ type: ['نوع الحركة غير معروف.'] })
+  const m = moveStock(db, { type: body.type, product, quantity: qty, ...where, note: body.note?.trim() || '', userId: user.id })
+  if (body.type === 'adjustment') {
+    // An adjustment is signed and stays in its warehouse.
+    level[from] += qty
+    m.from_warehouse_id = from
   }
-  if (body.type === 'adjustment') level[from] += qty
-
-  const now = new Date()
-  const m = {
-    id: nextId(db.movements),
-    reference: `STK-${now.getFullYear()}-${String(400 + nextId(db.movements)).padStart(4, '0')}`,
-    type: body.type,
-    product_id: product.id,
-    quantity: qty,
-    from_warehouse_id: body.type === 'in' ? null : from,
-    to_warehouse_id: ['in', 'transfer'].includes(body.type) ? to : null,
-    user_id: currentUser().id,
-    note: body.note || '',
-    created_at: now.toISOString(),
-  }
-  db.movements.unshift(m)
+  postMovement(db, m, product, user.id)
   return created({ data: movementResource(m) })
 })

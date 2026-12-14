@@ -2,39 +2,57 @@ import { route } from '../router'
 import { db } from '../seed/db'
 import { ok } from '../http'
 import { invoiceResource, productResource, leaveResource } from '../resources'
+import { isTracked } from '../operations'
+import { lineAmount } from '../../../domain/documents'
+import { round2 } from '../../../domain/money'
+import { isoDate, today } from '../seed/random'
 
 const sum = (list, f) => list.reduce((s, x) => s + f(x), 0)
 
+const DAY = 86_400_000
+
 // GET /api/dashboard/summary?period=30
+// Everything here is read from issued invoices (amounts before VAT).
 route('GET', '/dashboard/summary', ({ query }) => {
   const period = [7, 30, 90].includes(Number(query.period)) ? Number(query.period) : 30
-  const series = db.dailySales
-  const current = series.slice(-period)
-  const previous = series.slice(-period * 2, -period)
+  const end = today()
+  const days = (n, offset) => Array.from({ length: n }, (_, i) => isoDate(new Date(end.getTime() - (offset + n - 1 - i) * DAY)))
+  const currentDays = days(period, 0)
+  const previousDays = days(period, period)
+  const from = currentDays[0]
+  const to = currentDays.at(-1)
 
-  const revenue = sum(current, (d) => d.value)
-  const prevRevenue = sum(previous, (d) => d.value)
-  const cash = Math.round(sum(current, (d) => d.value * d.cash_share))
+  const issued = db.invoices.filter((i) => !i.is_draft)
+  const daily = new Map()
+  for (const inv of issued) daily.set(inv.issue_date, (daily.get(inv.issue_date) ?? 0) + inv.subtotal)
+  const inPeriod = issued.filter((i) => i.issue_date >= from && i.issue_date <= to)
 
-  // Category split, taken from invoice lines and applied to the period total.
+  const revenue = round2(sum(inPeriod, (i) => i.subtotal))
+  const prevRevenue = round2(sum(previousDays, (d) => daily.get(d) ?? 0))
+  // Paid on the day it was issued (walk-in and online) versus sold on terms.
+  const cash = round2(sum(inPeriod.filter((i) => i.due_date === i.issue_date), (i) => i.subtotal))
+
   const catTotals = new Map()
-  for (const inv of db.invoices) {
+  const lineTotals = new Map()
+  for (const inv of inPeriod) {
     for (const it of inv.items) {
+      const amount = lineAmount(it)
       const p = db.products.find((x) => x.id === it.product_id)
-      if (!p) continue
-      catTotals.set(p.category_id, (catTotals.get(p.category_id) ?? 0) + it.quantity * it.unit_price)
+      if (p) catTotals.set(p.category_id, (catTotals.get(p.category_id) ?? 0) + amount)
+      lineTotals.set(it.line, (lineTotals.get(it.line) ?? 0) + amount)
     }
   }
-  const catSum = [...catTotals.values()].reduce((a, b) => a + b, 0) || 1
   const by_category = db.categories
-    .map((c) => ({ id: c.id, name: c.name, amount: Math.round(((catTotals.get(c.id) ?? 0) / catSum) * revenue) }))
+    .map((c) => ({ id: c.id, name: c.name, line: c.line, amount: round2(catTotals.get(c.id) ?? 0) }))
+    .filter((c) => c.amount > 0)
     .toSorted((a, b) => b.amount - a.amount)
+  const by_line = db.lines.map((l) => ({ id: l.id, name: l.name, amount: round2(lineTotals.get(l.id) ?? 0) }))
 
   const invoices = db.invoices.map((i) => invoiceResource(i))
   const open = invoices.filter((i) => i.status !== 'paid' && i.status !== 'draft')
   const overdue = open.filter((i) => i.status === 'overdue')
 
-  const products = db.products.filter((p) => p.status === 'active').map((p) => productResource(p))
+  const products = db.products.filter((p) => p.status === 'active' && isTracked(p)).map((p) => productResource(p))
   const low = products.filter((p) => p.stock_level !== 'ok').toSorted((a, b) => a.stock_qty / a.reorder_level - b.stock_qty / b.reorder_level)
 
   const att = db.attendance
@@ -43,15 +61,15 @@ route('GET', '/dashboard/summary', ({ query }) => {
 
   return ok({
     data: {
-      period: { days: period, from: current[0].date, to: current.at(-1).date, previous_from: previous[0]?.date, previous_to: previous.at(-1)?.date },
+      period: { days: period, from, to, previous_from: previousDays[0], previous_to: previousDays.at(-1) },
       revenue: {
         total: revenue,
         previous: prevRevenue,
         cash,
-        credit: revenue - cash,
-        series: current.map(({ date, value }) => ({ date, value })),
+        credit: round2(revenue - cash),
+        series: currentDays.map((date) => ({ date, value: round2(daily.get(date) ?? 0) })),
       },
-      receivables: { total: sum(open, (i) => i.balance), overdue: sum(overdue, (i) => i.balance), overdue_count: overdue.length },
+      receivables: { total: round2(sum(open, (i) => i.balance)), overdue: round2(sum(overdue, (i) => i.balance)), overdue_count: overdue.length },
       stock: { low_count: low.filter((p) => p.stock_level === 'low').length, out_count: low.filter((p) => p.stock_level === 'out').length },
       attendance: {
         rate: expected ? present / expected : 0,
@@ -61,6 +79,7 @@ route('GET', '/dashboard/summary', ({ query }) => {
         absent: att.filter((a) => a.state === 'absent').length,
       },
       by_category,
+      by_line,
       recent_invoices: invoices.filter((i) => i.status !== 'draft').slice(0, 9),
       attention: {
         leave_requests: db.leaves.filter((l) => l.status === 'pending').map(leaveResource),

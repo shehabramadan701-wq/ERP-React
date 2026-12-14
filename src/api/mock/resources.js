@@ -4,6 +4,8 @@
 
 import { db } from './seed/db'
 import { today, isoDate } from './seed/random'
+import { round2 } from '../../domain/money'
+import { isTracked } from './operations'
 
 const byId = (list) => new Map(list.map((x) => [x.id, x]))
 const find = (list, id) => list.find((x) => x.id === Number(id))
@@ -42,26 +44,46 @@ export function roleResource(r) {
   return { ...r, users_count: db.users.filter((u) => u.role === r.name).length }
 }
 
+export const TYPE_LABEL = {
+  printed: 'مطبوع حسب الطلب',
+  service: 'خدمة',
+  stocked: 'منتج جاهز',
+  material: 'خامة',
+}
+
 export function productResource(p, { withStock = false } = {}) {
-  const qty = productQty(p.id)
+  const tracked = isTracked(p)
+  const qty = tracked ? productQty(p.id) : null
+  const line = db.lines.find((l) => l.id === p.line)
+  const vendor = p.vendor_id ? find(db.suppliers, p.vendor_id) : null
   const res = {
     id: p.id,
     sku: p.sku,
     barcode: p.barcode,
     name: p.name,
+    type: p.type,
+    type_label: TYPE_LABEL[p.type],
+    line: p.line,
+    line_label: line?.name ?? null,
     category: brief(find(db.categories, p.category_id)),
     category_id: p.category_id,
     unit: p.unit,
     cost_price: p.cost_price,
     sale_price: p.sale_price,
+    b2b_price: p.b2b_price,
+    min_qty: p.min_qty,
+    on_website: p.on_website,
+    vendor: brief(vendor),
     reorder_level: p.reorder_level,
     stock_qty: qty,
-    stock_level: stockLevel(p, qty),
+    stock_level: tracked ? stockLevel(p, qty) : null,
     status: p.status,
     updated_at: p.updated_at,
   }
-  if (withStock) {
-    res.stock = db.warehouses.map((w) => ({ warehouse: { id: w.id, name: w.name }, quantity: db.stock[p.id]?.[w.id] ?? 0 }))
+  if (withStock && tracked) {
+    res.stock = db.warehouses
+      .filter((w) => w.holds === p.type)
+      .map((w) => ({ warehouse: { id: w.id, name: w.name }, quantity: db.stock[p.id]?.[w.id] ?? 0 }))
   }
   return res
 }
@@ -129,19 +151,21 @@ export function invoiceResource(inv, { withItems = false } = {}) {
     tax: inv.tax,
     total: inv.total,
     paid: inv.paid,
-    balance: inv.total - inv.paid,
+    balance: round2(inv.total - inv.paid),
     status: invoiceStatus(inv),
+    channel: inv.channel ?? 'direct',
     days_overdue: Math.max(0, Math.round((today() - new Date(inv.due_date + 'T00:00:00')) / 86_400_000)),
   }
   if (withItems) res.items = inv.items
   return res
 }
 
-export function journalResource(j) {
-  const acc = byId(db.accounts)
+const accountByCode = () => new Map(db.accounts.map((a) => [a.code, a]))
+
+export function journalResource(j, acc = accountByCode()) {
   const u = find(db.users, j.created_by)
   const lines = j.lines.map((l) => {
-    const a = acc.get(l.account_id)
+    const a = acc.get(l.account)
     return { account: a ? { id: a.id, code: a.code, name: a.name } : null, debit: l.debit, credit: l.credit }
   })
   return {
@@ -150,7 +174,8 @@ export function journalResource(j) {
     date: j.date,
     description: j.description,
     status: j.status,
-    total: lines.reduce((s, l) => s + l.debit, 0),
+    source: j.source ?? null,
+    total: round2(lines.reduce((s, l) => s + l.debit, 0)),
     created_by: brief(u),
     lines,
   }

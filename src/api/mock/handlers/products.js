@@ -1,4 +1,5 @@
 import { route } from '../router'
+import { authorize } from './auth'
 import { db, nextId } from '../seed/db'
 import { ok, created, noContent, notFound, validate, required, min, HttpError } from '../http'
 import { paginate, sortBy, matchesSearch } from '../paginate'
@@ -87,6 +88,7 @@ function fill(p, body) {
 }
 
 route('POST', '/products', ({ body }) => {
+  authorize('products', 'create')
   validate(body, productRules(null))
   const p = { id: nextId(db.products) }
   fill(p, body)
@@ -95,6 +97,7 @@ route('POST', '/products', ({ body }) => {
 })
 
 route('PUT', '/products/:id', ({ params, body }) => {
+  authorize('products', 'update')
   const p = find(db.products, params.id) ?? notFound()
   validate(body, productRules(p))
   fill(p, body)
@@ -102,6 +105,7 @@ route('PUT', '/products/:id', ({ params, body }) => {
 })
 
 route('DELETE', '/products/:id', ({ params }) => {
+  authorize('products', 'delete')
   const p = find(db.products, params.id) ?? notFound()
   if (isTracked(p) && productQty(p.id) > 0) {
     throw new HttpError(409, { message: `لا يمكن حذف «${p.name}» وفي المخزون ${productQty(p.id)} ${p.unit}. أرشفه بدلًا من ذلك.` })

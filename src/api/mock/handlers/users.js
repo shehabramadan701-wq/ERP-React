@@ -3,7 +3,8 @@ import { db, nextId } from '../seed/db'
 import { ok, created, noContent, notFound, validate, required, email, invalid, HttpError } from '../http'
 import { paginate, sortBy, matchesSearch } from '../paginate'
 import { userResource, roleResource, find } from '../resources'
-import { currentUser } from './auth'
+import { sanitize } from '../../../domain/permissions'
+import { currentUser, authorize } from './auth'
 
 route('GET', '/users', ({ query }) => {
   let rows = db.users.filter(
@@ -27,6 +28,7 @@ const userRules = (id) => ({
 })
 
 route('POST', '/users', ({ body }) => {
+  authorize('users', 'create')
   validate(body, userRules(null))
   const user = {
     id: nextId(db.users),
@@ -43,6 +45,7 @@ route('POST', '/users', ({ body }) => {
 })
 
 route('PUT', '/users/:id', ({ params, body }) => {
+  authorize('users', 'update')
   const user = find(db.users, params.id) ?? notFound()
   validate(body, userRules(user.id))
   if (user.id === currentUser().id && body.status === 'suspended') {
@@ -59,6 +62,7 @@ route('PUT', '/users/:id', ({ params, body }) => {
 })
 
 route('DELETE', '/users/:id', ({ params }) => {
+  authorize('users', 'delete')
   const user = find(db.users, params.id) ?? notFound()
   if (user.id === currentUser().id) throw new HttpError(403, { message: 'لا يمكنك حذف حسابك الحالي.' })
   db.users.splice(db.users.indexOf(user), 1)
@@ -68,8 +72,9 @@ route('DELETE', '/users/:id', ({ params }) => {
 route('GET', '/roles', () => ok({ data: db.roles.map(roleResource) }))
 
 route('PUT', '/roles/:id', ({ params, body }) => {
+  authorize('users', 'update')
   const role = find(db.roles, params.id) ?? notFound()
   if (role.name === 'admin') throw new HttpError(403, { message: 'صلاحيات مدير النظام ثابتة ولا يمكن تعديلها.' })
-  role.permissions = body.permissions ?? role.permissions
+  if (body.permissions) role.permissions = sanitize(body.permissions)
   return ok({ data: roleResource(role) })
 })

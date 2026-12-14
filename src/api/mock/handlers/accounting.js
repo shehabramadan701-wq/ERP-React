@@ -10,7 +10,7 @@ import { onHand, postInvoice, recordPayment } from '../operations'
 import { documentTotals } from '../../../domain/documents'
 import { balances, signedBalance } from '../../../domain/ledger'
 import { round2, toPiasters } from '../../../domain/money'
-import { currentUser } from './auth'
+import { currentUser, authorize } from './auth'
 
 route('GET', '/customers', () => ok({ data: db.customers }))
 
@@ -57,6 +57,7 @@ route('GET', '/invoices/:id', ({ params }) => {
 
 // POST /api/invoices { customer_id, issue_date, due_date, items: [{ product_id, quantity, unit_price, discount_pct? }], draft? }
 route('POST', '/invoices', ({ body }) => {
+  authorize('sales', 'create')
   validate(body, {
     customer_id: [required('العميل'), (v) => (find(db.customers, v) ? null : 'العميل غير موجود.')],
     issue_date: [required('تاريخ الإصدار')],
@@ -106,6 +107,7 @@ route('POST', '/invoices', ({ body }) => {
 
 // POST /api/invoices/:id/payments { amount, account? }  account: 1101 خزينة | 1102 الأهلي | 1103 مصر | 1104 Paymob
 route('POST', '/invoices/:id/payments', ({ params, body }) => {
+  authorize('accounting', 'create')
   const inv = find(db.invoices, params.id) ?? notFound()
   if (inv.is_draft) invalid({ amount: ['اعتمد الفاتورة أولًا قبل تسجيل دفعة.'] })
   const balance = round2(inv.total - inv.paid)
@@ -133,6 +135,8 @@ route('GET', '/journal-entries', ({ query }) => {
 
 // POST /api/journal-entries { date, description, lines: [{ account_id, debit, credit }], post? }
 route('POST', '/journal-entries', ({ body }) => {
+  authorize('accounting', 'create')
+  if (body.post) authorize('accounting', 'approve')
   validate(body, {
     date: [required('التاريخ')],
     description: [required('البيان')],

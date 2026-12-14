@@ -5,7 +5,7 @@ import { paginate, sortBy, matchesSearch } from '../paginate'
 import { warehouseResource, movementResource, productResource, stockLevel, find, TYPE_LABEL } from '../resources'
 import { isTracked, moveStock, postMovement } from '../operations'
 import { round2 } from '../../../domain/money'
-import { currentUser } from './auth'
+import { currentUser, authorize } from './auth'
 
 route('GET', '/warehouses', () => ok({ data: db.warehouses.map(warehouseResource) }))
 
@@ -54,6 +54,7 @@ route('GET', '/stock-movements', ({ query }) => {
 
 // POST /api/stock-movements { type, product_id, quantity, from_warehouse_id?, to_warehouse_id?, note? }
 route('POST', '/stock-movements', ({ body }) => {
+  authorize('inventory', 'create')
   validate(body, {
     type: [required('نوع الحركة')],
     product_id: [required('الصنف')],

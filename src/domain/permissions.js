@@ -42,3 +42,10 @@ export const ACTION_LABEL = { view: 'عرض', create: 'إضافة', update: 'ت�
 // grant({ sales: ['view', 'create'] }) → a full permissions object with every module present.
 export const grant = (map) => Object.fromEntries(MODULES.map((m) => [m, map[m] ?? []]))
 export const everything = () => grant(Object.fromEntries(MODULES.map((m) => [m, [...ACTIONS]])))
+
+// can(user.permissions, 'accounting', 'approve')
+export const can = (permissions, module, action = 'view') => Boolean(permissions?.[module]?.includes(action))
+
+// Keeps only known modules and actions, in their canonical order.
+export const sanitize = (permissions = {}) =>
+  grant(Object.fromEntries(MODULES.map((m) => [m, ACTIONS.filter((a) => permissions?.[m]?.includes(a))])))

@@ -1,4 +1,5 @@
 import { route } from '../router'
+import { authorize } from './auth'
 import { db, nextId } from '../seed/db'
 import { ok, created, noContent, notFound, validate, required, email, min, invalid } from '../http'
 import { paginate, sortBy, matchesSearch } from '../paginate'
@@ -60,6 +61,7 @@ function fill(e, body) {
 }
 
 route('POST', '/employees', ({ body }) => {
+  authorize('hr', 'create')
   validate(body, employeeRules(null))
   const id = nextId(db.employees)
   const e = { id, code: `EMP-${1000 + id}` }
@@ -69,6 +71,7 @@ route('POST', '/employees', ({ body }) => {
 })
 
 route('PUT', '/employees/:id', ({ params, body }) => {
+  authorize('hr', 'update')
   const e = find(db.employees, params.id) ?? notFound()
   validate(body, employeeRules(e.id))
   fill(e, body)
@@ -76,6 +79,7 @@ route('PUT', '/employees/:id', ({ params, body }) => {
 })
 
 route('DELETE', '/employees/:id', ({ params }) => {
+  authorize('hr', 'delete')
   const e = find(db.employees, params.id) ?? notFound()
   db.employees.splice(db.employees.indexOf(e), 1)
   return noContent()
@@ -88,6 +92,7 @@ route('GET', '/leave-requests', ({ query }) => {
 
 // PATCH /api/leave-requests/:id { status: 'approved' | 'rejected' }
 route('PATCH', '/leave-requests/:id', ({ params, body }) => {
+  authorize('hr', 'approve')
   const l = find(db.leaves, params.id) ?? notFound()
   if (!['approved', 'rejected'].includes(body.status)) invalid({ status: ['قرار غير معروف.'] })
   if (l.status !== 'pending') invalid({ status: ['تم البت في هذا الطلب من قبل.'] })

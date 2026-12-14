@@ -3,6 +3,7 @@ import { db } from '../seed/db'
 import { ok, noContent, validate, required, email, invalid, HttpError } from '../http'
 import { meResource } from '../resources'
 import { tokenStorage } from '../../tokenStorage'
+import { can, MODULE_LABEL, ACTION_LABEL } from '../../../domain/permissions'
 
 export function currentUser() {
   const token = tokenStorage.get()
@@ -10,6 +11,14 @@ export function currentUser() {
   const user = db.users.find((u) => u.id === id)
   if (!user) throw new HttpError(401, { message: 'Unauthenticated.' })
   return user
+}
+
+// The mock of a Laravel policy check: $this->authorize('create', JournalEntry::class)
+export function authorize(module, action) {
+  const user = currentUser()
+  const role = db.roles.find((r) => r.name === user.role)
+  if (can(role?.permissions, module, action)) return user
+  throw new HttpError(403, { message: `دورك «${role?.label ?? user.role}» لا يسمح ب${ACTION_LABEL[action]} في ${MODULE_LABEL[module]}.` })
 }
 
 // POST /api/login  { email, password }  →  { data: { token, user } }

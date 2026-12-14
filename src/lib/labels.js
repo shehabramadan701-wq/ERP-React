@@ -72,13 +72,4 @@ export const ACCOUNT_TYPE = {
   expense: 'مصروفات',
 }
 
-export const MODULE_LABEL = {
-  dashboard: 'الرئيسية',
-  users: 'المستخدمون',
-  accounting: 'الحسابات',
-  products: 'المنتجات',
-  inventory: 'المخزون',
-  hr: 'الموارد البشرية',
-}
-
-export const ACTION_LABEL = { view: 'عرض', create: 'إضافة', update: 'تعديل', delete: 'حذف' }
+export { MODULE_LABEL, ACTION_LABEL } from '../domain/permissions'

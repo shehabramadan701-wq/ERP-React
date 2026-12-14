@@ -5,8 +5,8 @@ import { useGetProductsQuery, useGetCategoriesQuery, useDeleteProductMutation, u
 import { ProductForm } from './ProductForm'
 import { pushToast } from '../ui/uiSlice'
 import { useListParams } from '../../lib/hooks'
-import { number, percent } from '../../lib/format'
-import { PRODUCT_STATUS, STOCK_LEVEL } from '../../lib/labels'
+import { number, amount } from '../../lib/format'
+import { PRODUCT_STATUS, PRODUCT_TYPE, LINE } from '../../lib/labels'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { DataTable } from '../../components/ui/DataTable'
@@ -32,7 +32,8 @@ export default function ProductsPage() {
   const [update] = useUpdateProductMutation()
 
   const total = categories?.reduce((s, c) => s + c.products_count, 0)
-  const filtered = Boolean(params.search || params.category_id || params.status || params.stock)
+  const FILTERS = ['search', 'type', 'line', 'category_id', 'status', 'stock']
+  const filtered = FILTERS.some((k) => params[k])
 
   const onDelete = async () => {
     const res = await remove(deleting.id)
@@ -47,37 +48,62 @@ export default function ProductsPage() {
   }
 
   const columns = [
+    { key: 'sku', header: 'الكود', render: (p) => <span className="num whitespace-nowrap text-fg-2">{p.sku}</span> },
     {
       key: 'name',
-      header: 'الصنف',
+      header: 'المنتج',
       render: (p) => (
-        <div className="min-w-[220px]">
+        <div className="min-w-[200px]">
           <div className="text-fg">{p.name}</div>
-          <div className="num mt-0.5 text-2xs text-fg-3">{p.sku}</div>
+          <div className="mt-0.5 text-2xs text-fg-3">
+            {PRODUCT_TYPE[p.type]?.label}
+            {p.on_website ? null : p.type === 'material' ? null : <span className="ms-2">لا يظهر على الموقع</span>}
+          </div>
         </div>
       ),
     },
-    { key: 'category', header: 'الفئة', render: (p) => <span className="whitespace-nowrap text-fg-2">{p.category?.name}</span> },
-    { key: 'sale_price', header: 'سعر البيع', align: 'end', render: (p) => <span className="num">{number(p.sale_price)}</span> },
     {
-      key: 'margin',
-      header: 'الهامش',
+      key: 'line',
+      header: 'الخط',
+      render: (p) => (
+        <span className="inline-flex items-center gap-2 whitespace-nowrap text-fg-2">
+          <span className="size-2 flex-none rounded-full" style={{ background: LINE[p.line]?.color }} aria-hidden="true" />
+          {LINE[p.line]?.label}
+        </span>
+      ),
+    },
+    {
+      key: 'sale_price',
+      header: 'سعر الأفراد',
       align: 'end',
-      render: (p) => <span className="num text-fg-2">{percent((p.sale_price - p.cost_price) / p.sale_price, 1)}</span>,
+      render: (p) => (p.sale_price == null ? <span className="text-fg-3">—</span> : <span className="num">{amount(p.sale_price)}</span>),
+    },
+    {
+      key: 'b2b_price',
+      header: 'سعر الشركات',
+      align: 'end',
+      render: (p) => (p.b2b_price == null ? <span className="text-fg-3">—</span> : <span className="num text-fg-2">{amount(p.b2b_price)}</span>),
     },
     {
       key: 'stock',
       header: 'المخزون',
       align: 'end',
-      render: (p) => (
-        <div className="whitespace-nowrap">
-          <span className={`num ${p.stock_level === 'out' ? 'text-bad' : ''}`}>{number(p.stock_qty)}</span>
-          <span className="ms-1.5 text-2xs text-fg-3">{p.unit}</span>
-        </div>
-      ),
+      render: (p) =>
+        p.stock_qty == null ? (
+          <span className="whitespace-nowrap text-xs text-fg-3">حسب الطلب</span>
+        ) : (
+          <div className="whitespace-nowrap">
+            <span className={`num ${p.stock_level === 'out' ? 'text-bad' : p.stock_level === 'low' ? 'text-warn' : ''}`}>{number(p.stock_qty)}</span>
+            <span className="ms-1.5 text-2xs text-fg-3">{p.unit}</span>
+          </div>
+        ),
     },
-    { key: 'level', header: 'التوفر', render: (p) => <Status map={STOCK_LEVEL} value={p.stock_level} /> },
-    { key: 'status', header: 'الحالة', render: (p) => <Status map={PRODUCT_STATUS} value={p.status} /> },
+    {
+      key: 'status',
+      header: 'الحالة',
+      render: (p) =>
+        p.type === 'material' && p.status === 'active' ? <span className="text-xs text-fg-2">للإنتاج فقط</span> : <Status map={PRODUCT_STATUS} value={p.status} />,
+    },
     {
       key: 'actions',
       header: <span className="sr-only">إجراءات</span>,
@@ -99,7 +125,7 @@ export default function ProductsPage() {
     <>
       <PageHeader
         title="المنتجات"
-        description={total ? `${number(total)} صنفًا في ${categories.length} فئات. الأسعار بالجنيه وتشمل الضريبة عند البيع.` : ' '}
+        description={total ? `${number(total)} صنفًا بين مطبوعات وخدمات وهدايا دعائية وخامات. الأسعار قبل ضريبة القيمة المضافة.` : ' '}
         actions={
           canCreate ? (
             <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
@@ -112,13 +138,31 @@ export default function ProductsPage() {
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchInput value={params.search} onChange={(v) => setParam('search', v)} placeholder="ابحث بالاسم أو الكود" />
-        <select className="control w-auto min-w-40" value={params.category_id ?? ''} onChange={(e) => setParam('category_id', e.target.value)} aria-label="الفئة">
-          <option value="">كل الفئات</option>
-          {categories?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
+        <select className="control w-auto min-w-40" value={params.type ?? ''} onChange={(e) => setParam('type', e.target.value)} aria-label="النوع">
+          <option value="">كل الأنواع</option>
+          {Object.entries(PRODUCT_TYPE).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.label}
             </option>
           ))}
+        </select>
+        <select className="control w-auto min-w-36" value={params.line ?? ''} onChange={(e) => setParam('line', e.target.value)} aria-label="خط النشاط">
+          <option value="">الخطان</option>
+          {Object.entries(LINE).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.label}
+            </option>
+          ))}
+        </select>
+        <select className="control w-auto min-w-40" value={params.category_id ?? ''} onChange={(e) => setParam('category_id', e.target.value)} aria-label="الفئة">
+          <option value="">كل الفئات</option>
+          {categories
+            ?.filter((c) => !params.line || c.line === params.line)
+            .map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
         </select>
         <select className="control w-auto min-w-36" value={params.stock ?? ''} onChange={(e) => setParam('stock', e.target.value)} aria-label="التوفر">
           <option value="">كل مستويات المخزون</option>
@@ -132,7 +176,7 @@ export default function ProductsPage() {
           <option value="archived">مؤرشف</option>
         </select>
         {filtered ? (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => ['search', 'category_id', 'status', 'stock'].forEach((k) => setParam(k, ''))}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => FILTERS.forEach((k) => setParam(k, ''))}>
             مسح الفلاتر
           </button>
         ) : null}

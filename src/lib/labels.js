@@ -73,3 +73,17 @@ export const ACCOUNT_TYPE = {
 }
 
 export { MODULE_LABEL, ACTION_LABEL } from '../domain/permissions'
+
+// What kind of item a product is decides stock and pricing behaviour.
+export const PRODUCT_TYPE = {
+  printed: { label: 'مطبوع حسب الطلب', hint: 'يُطبع لكل طلبية من الخامات، بلا رصيد مخزون.' },
+  service: { label: 'خدمة', hint: 'تصميم أو تسويق أو تصوير، بلا مخزون.' },
+  stocked: { label: 'منتج جاهز', hint: 'هدايا دعائية لها رصيد في المخزن وتُخصم عند البيع.' },
+  material: { label: 'خامة', hint: 'ورق وأحبار وفينيل للإنتاج، لا تُباع على فاتورة.' },
+}
+
+// Mercado's two business lines; the colour token marks them wherever they are split.
+export const LINE = {
+  print: { label: 'طباعة', color: 'var(--print)' },
+  ads: { label: 'دعاية وتسويق', color: 'var(--ads)' },
+}

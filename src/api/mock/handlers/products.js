@@ -25,7 +25,9 @@ route('GET', '/products', ({ query }) => {
   if (query.stock) {
     rows = rows.filter((p) => p.stock_level && (query.stock === 'low' ? p.stock_level !== 'ok' : p.stock_level === query.stock))
   }
-  rows = sortBy(rows, query.sort || 'sku')
+  // What Mercado sells first, production materials last.
+  const order = { printed: 0, service: 1, stocked: 2, material: 3 }
+  rows = query.sort ? sortBy(rows, query.sort) : rows.toSorted((a, b) => order[a.type] - order[b.type] || a.sku.localeCompare(b.sku))
   return ok(paginate(rows, query, '/api/products'))
 })
 
@@ -55,6 +57,10 @@ const productRules = (product) => ({
     (v, body) => (isMaterial(body) ? null : required('سعر البيع')(v)),
     min(0, 'سعر البيع'),
     (v, body) => (!isMaterial(body) && Number(v) < Number(body.cost_price) ? 'سعر البيع أقل من التكلفة. راجع السعر قبل الحفظ.' : null),
+  ],
+  b2b_price: [
+    min(0, 'سعر الشركات'),
+    (v, body) => (!isMaterial(body) && v !== '' && v != null && Number(v) > Number(body.sale_price) ? 'سعر الشركات أعلى من سعر الأفراد.' : null),
   ],
   min_qty: [min(1, 'أقل كمية للطلب')],
   reorder_level: [min(0, 'حد إعادة الطلب')],

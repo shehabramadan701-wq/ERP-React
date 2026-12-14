@@ -18,6 +18,7 @@ import { Menu } from '../../components/ui/Menu'
 import { Avatar } from '../../components/ui/Avatar'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { QueryError } from '../../components/ui/QueryError'
+import { useCan } from '../auth/useCan'
 
 const TABS = [
   { id: 'users', label: 'المستخدمون' },
@@ -28,6 +29,7 @@ export default function UsersPage() {
   const [tab, setTab] = useTab(TABS)
   const { data: roles } = useGetRolesQuery()
   const [editing, setEditing] = useState(null)
+  const canCreate = useCan('users', 'create')
 
   return (
     <>
@@ -35,7 +37,7 @@ export default function UsersPage() {
         title="المستخدمون والصلاحيات"
         description="من يدخل النظام، وماذا يرى كل دور. الموظف لا يحتاج حسابًا إلا إذا كان سيستخدم النظام."
         actions={
-          tab === 'users' ? (
+          tab === 'users' && canCreate ? (
             <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
               <UserPlus />
               دعوة مستخدم
@@ -59,6 +61,8 @@ function UsersTab({ roles, onEdit }) {
   const [update] = useUpdateUserMutation()
   const [remove, removeState] = useDeleteUserMutation()
   const [deleting, setDeleting] = useState(null)
+  const canUpdate = useCan('users', 'update')
+  const canDelete = useCan('users', 'delete')
 
   const setStatus = async (u, status) => {
     const res = await update({ ...u, status })
@@ -99,11 +103,11 @@ function UsersTab({ roles, onEdit }) {
         <Menu
           label={`إجراءات ${u.name}`}
           items={[
-            { label: 'تعديل', icon: Pencil, onSelect: () => onEdit(u) },
+            { label: 'تعديل', icon: Pencil, hidden: !canUpdate, onSelect: () => onEdit(u) },
             u.status === 'suspended'
-              ? { label: 'إعادة التفعيل', icon: CircleCheck, onSelect: () => setStatus(u, 'active') }
-              : { label: 'إيقاف الحساب', icon: Ban, disabled: u.id === me?.id, onSelect: () => setStatus(u, 'suspended') },
-            { label: 'حذف', icon: Trash2, danger: true, disabled: u.id === me?.id, onSelect: () => setDeleting(u) },
+              ? { label: 'إعادة التفعيل', icon: CircleCheck, hidden: !canUpdate, onSelect: () => setStatus(u, 'active') }
+              : { label: 'إيقاف الحساب', icon: Ban, hidden: !canUpdate, disabled: u.id === me?.id, onSelect: () => setStatus(u, 'suspended') },
+            { label: 'حذف', icon: Trash2, danger: true, hidden: !canDelete, disabled: u.id === me?.id, onSelect: () => setDeleting(u) },
           ]}
         />
       ),

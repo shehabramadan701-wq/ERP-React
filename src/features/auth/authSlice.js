@@ -3,6 +3,7 @@ import { tokenStorage } from '../../api/tokenStorage'
 import { AUTH_MODE } from '../../api/config'
 import { sessionExpired } from '../../api/events'
 import { authApi } from './authApi'
+import { can } from '../../domain/permissions'
 
 // In cookie mode there is no token; "maybe signed in" until GET /user answers.
 const initialState = {
@@ -47,5 +48,4 @@ export default authSlice.reducer
 
 export const selectIsAuthenticated = (s) => Boolean(s.auth.token) || s.auth.sessionKnown
 export const selectUser = (s) => s.auth.user
-export const selectCan = (module, action = 'view') => (s) =>
-  Boolean(s.auth.user?.permissions?.[module]?.includes(action))
+export const selectCan = (module, action = 'view') => (s) => can(s.auth.user?.permissions, module, action)

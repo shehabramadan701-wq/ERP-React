@@ -2,30 +2,24 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Tabs, useTab } from '../../components/ui/Tabs'
-import { InvoicesTab } from './InvoicesTab'
 import { JournalTab } from './JournalTab'
 import { AccountsTab } from './AccountsTab'
-import { InvoiceForm } from './InvoiceForm'
 import { JournalForm } from './JournalForm'
+import { useCan } from '../auth/useCan'
 
 const TABS = [
-  { id: 'invoices', label: 'فواتير البيع' },
   { id: 'journal', label: 'القيود اليومية' },
   { id: 'accounts', label: 'دليل الحسابات' },
 ]
 
 export default function AccountingPage() {
   const [tab, setTab] = useTab(TABS)
-  const [creating, setCreating] = useState(null) // 'invoice' | 'journal'
+  const [creating, setCreating] = useState(false)
+  const canCreate = useCan('accounting', 'create')
 
   const action =
-    tab === 'invoices' ? (
-      <button type="button" className="btn btn-primary" onClick={() => setCreating('invoice')}>
-        <Plus />
-        فاتورة جديدة
-      </button>
-    ) : tab === 'journal' ? (
-      <button type="button" className="btn btn-primary" onClick={() => setCreating('journal')}>
+    tab === 'journal' && canCreate ? (
+      <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
         <Plus />
         قيد جديد
       </button>
@@ -35,17 +29,12 @@ export default function AccountingPage() {
     <>
       <PageHeader
         title="الحسابات"
-        description={
-          <>
-            الفواتير والتحصيل والقيود. ضريبة القيمة المضافة <span className="ltr">14%</span> تُحسب تلقائيًا على الفواتير.
-          </>
-        }
+        description="القيود اليومية ودليل الحسابات. فواتير البيع والتحصيل تُرحَّل هنا تلقائيًا."
         actions={action}
       />
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />
-      {tab === 'invoices' ? <InvoicesTab /> : tab === 'journal' ? <JournalTab /> : <AccountsTab />}
-      <InvoiceForm open={creating === 'invoice'} onClose={() => setCreating(null)} />
-      <JournalForm open={creating === 'journal'} onClose={() => setCreating(null)} />
+      {tab === 'journal' ? <JournalTab /> : <AccountsTab />}
+      <JournalForm open={creating} onClose={() => setCreating(false)} />
     </>
   )
 }

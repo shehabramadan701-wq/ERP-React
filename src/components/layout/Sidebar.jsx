@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { NAV, loaders } from './nav'
 import { toggleNav, setMobileNav } from '../../features/ui/uiSlice'
+import { can } from '../../domain/permissions'
 
 function Mark() {
   return (
@@ -20,7 +21,7 @@ export function Sidebar() {
   const mobileOpen = useSelector((s) => s.ui.mobileNavOpen)
   const permissions = useSelector((s) => s.auth.user?.permissions)
 
-  const can = (module) => !permissions || permissions[module]?.includes('view')
+  const allowed = (module) => can(permissions, module)
 
   return (
     <>
@@ -43,7 +44,7 @@ export function Sidebar() {
 
         <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
           {NAV.map(({ group, items }) => {
-            const visible = items.filter((i) => can(i.module))
+            const visible = items.filter((i) => allowed(i.module))
             if (!visible.length) return null
             return (
               <div key={group ?? 'root'} className="mt-4 first:mt-0">

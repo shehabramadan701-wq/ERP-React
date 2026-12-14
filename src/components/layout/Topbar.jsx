@@ -69,7 +69,7 @@ function UserMenu({ user }) {
 
 // Jumps to the module that owns the reference the user typed.
 const ROUTES = [
-  [/^INV-/i, '/accounting'],
+  [/^INV-/i, '/sales'],
   [/^JV-/i, '/accounting?tab=journal'],
   [/^STK-/i, '/inventory?tab=movements'],
   [/^EMP-/i, '/hr'],

@@ -4,8 +4,10 @@ import { AppShell } from '../components/layout/AppShell'
 import { loaders } from '../components/layout/nav'
 import LoginPage from '../features/auth/LoginPage'
 import NotFound from './NotFound'
+import { RequirePermission } from './RequirePermission'
 
 const Dashboard = lazy(loaders.dashboard)
+const Sales = lazy(loaders.sales)
 const Products = lazy(loaders.products)
 const Inventory = lazy(loaders.inventory)
 const Accounting = lazy(loaders.accounting)
@@ -21,17 +23,20 @@ const createRouter = {
   memory: createMemoryRouter,
 }[import.meta.env.VITE_ROUTER] ?? createBrowserRouter
 
+const guard = (module, page) => <RequirePermission module={module}>{page}</RequirePermission>
+
 export const router = createRouter([
   { path: '/login', element: <LoginPage /> },
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: 'products', element: <Products /> },
-      { path: 'inventory', element: <Inventory /> },
-      { path: 'accounting', element: <Accounting /> },
-      { path: 'hr', element: <Hr /> },
-      { path: 'users', element: <Users /> },
+      { index: true, element: guard('dashboard', <Dashboard />) },
+      { path: 'sales', element: guard('sales', <Sales />) },
+      { path: 'products', element: guard('products', <Products />) },
+      { path: 'inventory', element: guard('inventory', <Inventory />) },
+      { path: 'accounting', element: guard('accounting', <Accounting />) },
+      { path: 'hr', element: guard('hr', <Hr />) },
+      { path: 'users', element: guard('users', <Users />) },
       { path: '*', element: <NotFound /> },
     ],
   },

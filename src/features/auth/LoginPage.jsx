@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import { useLoginMutation } from './authApi'
+import { baseApi } from '../../api/baseApi'
+import { DEMO_ACCOUNTS } from './demoAccounts'
 import { selectIsAuthenticated } from './authSlice'
 import { Field } from '../../components/ui/Field'
 import { fieldError } from '../../api/errors'
@@ -10,16 +12,23 @@ import { USE_MOCK } from '../../api/config'
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const dispatch = useDispatch()
   const authed = useSelector(selectIsAuthenticated)
-  const [login, { isLoading, error }] = useLoginMutation()
+  const [login, { isLoading, error, originalArgs }] = useLoginMutation()
   const [form, setForm] = useState({ email: USE_MOCK ? 'admin@mercado.test' : '', password: USE_MOCK ? 'password' : '' })
 
   if (authed) return <Navigate to="/" replace />
 
-  const onSubmit = async (e) => {
-    e.preventDefault()
-    const res = await login(form)
+  // Nothing cached for the previous user may show for the next one.
+  const signIn = async (credentials) => {
+    dispatch(baseApi.util.resetApiState())
+    const res = await login(credentials)
     if (!res.error) navigate(location.state?.from ?? '/', { replace: true })
+  }
+
+  const onSubmit = (e) => {
+    e.preventDefault()
+    signIn(form)
   }
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -50,10 +59,33 @@ export default function LoginPage() {
           </form>
 
           {USE_MOCK ? (
-            <p className="mt-8 border-t border-line pt-5 text-xs leading-relaxed text-fg-3">
-              نسخة تجريبية ببيانات وهمية. الحساب جاهز في الحقول:
-              <span className="ltr mt-1 text-fg-2">admin@mercado.test / password</span>
-            </p>
+            <section className="mt-10 border-t border-line pt-6" aria-labelledby="demo-roles">
+              <h2 id="demo-roles" className="font-sans text-sm font-medium">
+                جرّب بدور مختلف
+              </h2>
+              <p className="mt-1 text-xs text-fg-3">نسخة تجريبية ببيانات وهمية. كل حساب يرى ما يسمح به دوره فقط.</p>
+              <ul className="mt-3 flex flex-col">
+                {DEMO_ACCOUNTS.map((a) => {
+                  const busy = isLoading && originalArgs?.email === a.email
+                  return (
+                    <li key={a.email}>
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => signIn({ email: a.email, password: 'password' })}
+                        className="-mx-3 flex w-[calc(100%+1.5rem)] flex-col rounded-md px-3 py-2.5 text-start hover:bg-surface disabled:opacity-60"
+                      >
+                        <span className="flex items-baseline justify-between gap-3 text-sm">
+                          <span>{a.role}</span>
+                          <span className="text-xs text-fg-3">{busy ? 'جارٍ الدخول…' : a.name}</span>
+                        </span>
+                        <span className="mt-0.5 text-xs text-fg-2">{a.sees}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           ) : null}
         </div>
       </section>

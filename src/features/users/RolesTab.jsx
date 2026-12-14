@@ -3,11 +3,9 @@ import { useDispatch } from 'react-redux'
 import { Check, Lock } from 'lucide-react'
 import { useGetRolesQuery, useUpdateRoleMutation } from './usersApi'
 import { pushToast } from '../ui/uiSlice'
-import { MODULE_LABEL, ACTION_LABEL } from '../../lib/labels'
+import { MODULE_LABEL, ACTION_LABEL, ACTIONS, MODULE_GROUPS } from '../../domain/permissions'
 import { QueryError } from '../../components/ui/QueryError'
-
-const MODULES = Object.keys(MODULE_LABEL)
-const ACTIONS = Object.keys(ACTION_LABEL)
+import { useCan } from '../auth/useCan'
 
 export function RolesTab() {
   const dispatch = useDispatch()
@@ -17,7 +15,8 @@ export function RolesTab() {
   const [save, saveState] = useUpdateRoleMutation()
 
   const role = roles?.find((r) => r.id === selectedId) ?? roles?.[0]
-  const locked = role?.name === 'admin'
+  const canEdit = useCan('users', 'update')
+  const locked = role?.name === 'admin' || !canEdit
 
   useEffect(() => {
     if (role) setDraft(structuredClone(role.permissions))
@@ -79,7 +78,7 @@ export function RolesTab() {
           {locked ? (
             <span className="chip gap-1.5">
               <Lock className="size-3" />
-              صلاحيات ثابتة
+              {role.name === 'admin' ? 'صلاحيات ثابتة' : 'للعرض فقط'}
             </span>
           ) : (
             <div className="flex gap-2">
@@ -104,8 +103,16 @@ export function RolesTab() {
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {MODULES.map((m) => (
+            {MODULE_GROUPS.map((g) => (
+            <tbody key={g.label ?? 'root'}>
+              {g.label ? (
+                <tr>
+                  <th scope="rowgroup" colSpan={ACTIONS.length + 1} className="!static !bg-transparent !pb-1.5 !pt-5 !text-2xs !font-normal !text-fg-3">
+                    {g.label}
+                  </th>
+                </tr>
+              ) : null}
+              {g.modules.map((m) => (
                 <tr key={m}>
                   <th scope="row" className="!static !border-b-line-soft !bg-transparent !text-sm !font-normal !text-fg">
                     {MODULE_LABEL[m]}
@@ -133,6 +140,7 @@ export function RolesTab() {
                 </tr>
               ))}
             </tbody>
+            ))}
           </table>
         </div>
         <p className="border-t border-line px-6 py-3 text-xs text-fg-3">إلغاء «عرض» يلغي باقي صلاحيات القسم، لأن المستخدم لن يرى الصفحة أصلًا.</p>

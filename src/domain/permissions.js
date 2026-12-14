@@ -20,6 +20,15 @@ export const MODULES = [
 
 export const ACTIONS = ['view', 'create', 'update', 'delete', 'approve']
 
+// The sidebar's groups. The roles screen lists modules in the same order.
+export const MODULE_GROUPS = [
+  { label: null, modules: ['dashboard'] },
+  { label: 'البيع', modules: ['sales', 'customers', 'store'] },
+  { label: 'التشغيل', modules: ['production', 'projects', 'purchasing', 'products', 'inventory'] },
+  { label: 'المالية', modules: ['accounting', 'reports'] },
+  { label: 'الإدارة', modules: ['hr', 'users', 'settings'] },
+]
+
 export const MODULE_LABEL = {
   dashboard: 'الرئيسية',
   sales: 'المبيعات',

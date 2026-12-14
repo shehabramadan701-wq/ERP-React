@@ -14,6 +14,7 @@ import { Pagination } from '../../components/ui/Pagination'
 import { Status } from '../../components/ui/Status'
 import { QueryError } from '../../components/ui/QueryError'
 import { Meter } from '../../components/charts/Meter'
+import { useCan } from '../auth/useCan'
 
 const TABS = [
   { id: 'stock', label: 'الأرصدة' },
@@ -24,6 +25,7 @@ const TABS = [
 export default function InventoryPage() {
   const [tab, setTab] = useTab(TABS)
   const [moving, setMoving] = useState(false)
+  const canMove = useCan('inventory', 'create')
   const { data: warehouses } = useGetWarehousesQuery()
   const { data: products } = useGetProductsQuery({ per_page: 100 }, { skip: !moving })
 
@@ -35,10 +37,12 @@ export default function InventoryPage() {
         title="المخزون"
         description={warehouses ? `${warehouses.length} مخازن، قيمة البضاعة فيها ${money(totalValue)} بسعر التكلفة.` : ' '}
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setMoving(true)}>
-            <ArrowLeftRight />
-            حركة جديدة
-          </button>
+          canMove ? (
+            <button type="button" className="btn btn-primary" onClick={() => setMoving(true)}>
+              <ArrowLeftRight />
+              حركة جديدة
+            </button>
+          ) : null
         }
       />
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />

@@ -144,7 +144,7 @@ function SecondaryStats({ data }) {
   const { receivables, stock, attendance } = data
   return (
     <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-      <SecondaryStat label="مستحقات لدى العملاء" value={compact(receivables.total)} to="/accounting">
+      <SecondaryStat label="مستحقات لدى العملاء" value={compact(receivables.total)} to="/sales">
         منها <span className="text-fg-2">{compact(receivables.overdue)}</span>
         <br />
         متأخرة السداد
@@ -263,7 +263,7 @@ function NeedsDecision({ attention, counts }) {
         )}
       </DecisionGroup>
 
-      <DecisionGroup title="فواتير متأخرة" count={counts.overdue} link={<Link to="/accounting?status=overdue" className="text-xs text-fg-2 hover:text-fg">متابعة التحصيل</Link>}>
+      <DecisionGroup title="فواتير متأخرة" count={counts.overdue} link={<Link to="/sales?status=overdue" className="text-xs text-fg-2 hover:text-fg">متابعة التحصيل</Link>}>
         {overdue.slice(0, 3).map((i) => (
           <li key={i.id} className="flex items-baseline gap-3 py-1.5">
             <div className="min-w-0 flex-1 truncate text-sm">{i.customer.name}</div>
@@ -294,7 +294,7 @@ function RecentInvoices({ invoices }) {
         <h2 id="recent-invoices" className="text-base">
           آخر الفواتير
         </h2>
-        <Link to="/accounting" className="text-xs text-fg-2 hover:text-fg">
+        <Link to="/sales" className="text-xs text-fg-2 hover:text-fg">
           كل الفواتير
         </Link>
       </div>

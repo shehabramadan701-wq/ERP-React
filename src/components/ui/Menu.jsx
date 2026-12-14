@@ -4,9 +4,11 @@ import { Ellipsis } from 'lucide-react'
 
 const MENU_WIDTH = 184
 
-// Row actions. Items: [{ label, icon: Icon, onSelect, danger, disabled }]
+// Row actions. Items: [{ label, icon: Icon, onSelect, danger, disabled, hidden }]
+// Items the user's role cannot use are passed with hidden: true; no visible items, no button.
 // Rendered in a portal with fixed positioning so scrolling tables never clip it.
-export function Menu({ items, label = 'إجراءات' }) {
+export function Menu({ items: all, label = 'إجراءات' }) {
+  const items = all.filter((i) => !i.hidden)
   const [pos, setPos] = useState(null)
   const button = useRef(null)
   const menu = useRef(null)
@@ -53,6 +55,8 @@ export function Menu({ items, label = 'إجراءات' }) {
       window.removeEventListener('resize', onScroll)
     }
   }, [open])
+
+  if (!items.length) return null
 
   return (
     <>

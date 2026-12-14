@@ -12,6 +12,7 @@ import { Status } from '../../components/ui/Status'
 import { Menu } from '../../components/ui/Menu'
 import { QueryError } from '../../components/ui/QueryError'
 import { SegmentedBar } from '../../components/charts/SegmentedBar'
+import { useCan } from '../auth/useCan'
 
 const INVOICE_FORMS = ['فاتورة واحدة', 'فاتورتين', 'فواتير', 'فاتورة']
 
@@ -46,6 +47,7 @@ export function InvoicesTab() {
   const query = { search: params.search, status: params.status, page: params.page }
   const { data, isLoading, isFetching, error, refetch } = useGetInvoicesQuery(query)
   const [paying, setPaying] = useState(null)
+  const canCollect = useCan('accounting', 'create')
 
   const columns = [
     { key: 'number', header: 'رقم الفاتورة', render: (i) => <span className="num whitespace-nowrap text-fg-2">{i.number}</span> },
@@ -76,7 +78,7 @@ export function InvoicesTab() {
       render: (i) => (
         <Menu
           label={`إجراءات ${i.number}`}
-          items={[{ label: 'تسجيل دفعة', icon: Banknote, disabled: i.balance === 0 || i.status === 'draft', onSelect: () => setPaying(i) }]}
+          items={[{ label: 'تسجيل دفعة', icon: Banknote, hidden: !canCollect, disabled: i.balance === 0 || i.status === 'draft', onSelect: () => setPaying(i) }]}
         />
       ),
     },

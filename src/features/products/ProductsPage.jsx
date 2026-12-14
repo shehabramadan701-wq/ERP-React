@@ -16,6 +16,7 @@ import { Menu } from '../../components/ui/Menu'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { QueryError } from '../../components/ui/QueryError'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { useCan } from '../auth/useCan'
 
 export default function ProductsPage() {
   const dispatch = useDispatch()
@@ -24,6 +25,9 @@ export default function ProductsPage() {
   const { data: categories } = useGetCategoriesQuery()
   const [editing, setEditing] = useState(null) // null | 'new' | product
   const [deleting, setDeleting] = useState(null)
+  const canCreate = useCan('products', 'create')
+  const canUpdate = useCan('products', 'update')
+  const canDelete = useCan('products', 'delete')
   const [remove, removeState] = useDeleteProductMutation()
   const [update] = useUpdateProductMutation()
 
@@ -82,9 +86,9 @@ export default function ProductsPage() {
         <Menu
           label={`إجراءات ${p.name}`}
           items={[
-            { label: 'تعديل', icon: Pencil, onSelect: () => setEditing(p) },
-            { label: p.status === 'archived' ? 'إعادة للبيع' : 'أرشفة', icon: Archive, onSelect: () => onArchive(p) },
-            { label: 'حذف', icon: Trash2, danger: true, onSelect: () => setDeleting(p) },
+            { label: 'تعديل', icon: Pencil, hidden: !canUpdate, onSelect: () => setEditing(p) },
+            { label: p.status === 'archived' ? 'إعادة للبيع' : 'أرشفة', icon: Archive, hidden: !canUpdate, onSelect: () => onArchive(p) },
+            { label: 'حذف', icon: Trash2, danger: true, hidden: !canDelete, onSelect: () => setDeleting(p) },
           ]}
         />
       ),
@@ -97,10 +101,12 @@ export default function ProductsPage() {
         title="المنتجات"
         description={total ? `${number(total)} صنفًا في ${categories.length} فئات. الأسعار بالجنيه وتشمل الضريبة عند البيع.` : ' '}
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
-            <Plus />
-            إضافة منتج
-          </button>
+          canCreate ? (
+            <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+              <Plus />
+              إضافة منتج
+            </button>
+          ) : null
         }
       />
 
@@ -147,9 +153,11 @@ export default function ProductsPage() {
                   title="لا توجد منتجات بعد"
                   description="أضف أول صنف ثم سجّل كميته من صفحة المخزون."
                   action={
-                    <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
-                      إضافة منتج
-                    </button>
+                    canCreate ? (
+                      <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+                        إضافة منتج
+                      </button>
+                    ) : null
                   }
                 />
               )

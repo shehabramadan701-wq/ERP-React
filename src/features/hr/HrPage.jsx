@@ -25,11 +25,13 @@ import { Avatar } from '../../components/ui/Avatar'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { QueryError } from '../../components/ui/QueryError'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { useCan } from '../auth/useCan'
 
 export default function HrPage() {
   const { data: departments } = useGetDepartmentsQuery()
   const { data: pending } = useGetLeaveRequestsQuery({ status: 'pending' })
   const [editing, setEditing] = useState(null)
+  const canCreate = useCan('hr', 'create')
 
   const tabs = [
     { id: 'employees', label: 'الموظفون' },
@@ -47,7 +49,7 @@ export default function HrPage() {
         title="الموارد البشرية"
         description={departments ? `${number(headcount)} موظفًا في ${departments.length} أقسام، وإجمالي الرواتب الشهرية ${compact(payroll)} ج.م.` : ' '}
         actions={
-          tab === 'employees' ? (
+          tab === 'employees' && canCreate ? (
             <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
               <Plus />
               إضافة موظف
@@ -76,6 +78,8 @@ function EmployeesTab({ departments, onEdit }) {
   const query = { search: params.search, department_id: params.department_id, status: params.status, page: params.page }
   const { data, isLoading, isFetching, error, refetch } = useGetEmployeesQuery(query)
   const [deleting, setDeleting] = useState(null)
+  const canUpdate = useCan('hr', 'update')
+  const canDelete = useCan('hr', 'delete')
   const [remove, removeState] = useDeleteEmployeeMutation()
 
   const onDelete = async () => {
@@ -111,8 +115,8 @@ function EmployeesTab({ departments, onEdit }) {
         <Menu
           label={`إجراءات ${e.name}`}
           items={[
-            { label: 'تعديل البيانات', icon: Pencil, onSelect: () => onEdit(e) },
-            { label: 'حذف الملف', icon: Trash2, danger: true, onSelect: () => setDeleting(e) },
+            { label: 'تعديل البيانات', icon: Pencil, hidden: !canUpdate, onSelect: () => onEdit(e) },
+            { label: 'حذف الملف', icon: Trash2, danger: true, hidden: !canDelete, onSelect: () => setDeleting(e) },
           ]}
         />
       ),
@@ -162,7 +166,8 @@ function LeaveDecision({ leave }) {
     const res = await decide({ id: leave.id, status })
     dispatch(res.error ? pushToast(res.error.message, 'bad') : pushToast(status === 'approved' ? `تمت الموافقة على إجازة ${leave.employee.name}` : `تم رفض إجازة ${leave.employee.name}`))
   }
-  if (leave.status !== 'pending') return <Status map={LEAVE_STATUS} value={leave.status} />
+  const canDecide = useCan('hr', 'approve')
+  if (leave.status !== 'pending' || !canDecide) return <Status map={LEAVE_STATUS} value={leave.status} />
   return (
     <div className="flex justify-end gap-1.5">
       <button type="button" className="btn btn-ghost btn-sm" disabled={isLoading} onClick={() => act('rejected')}>

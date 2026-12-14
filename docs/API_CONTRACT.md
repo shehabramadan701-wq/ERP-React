@@ -16,6 +16,7 @@ answers with exactly these shapes. Build the Laravel side to match and switch
 | Query params | `page`, `per_page`, `search`, `sort` (`name` or `-created_at`), plus the filters listed per endpoint. Empty filters are never sent |
 | Validation | Laravel's default 422: `{ "message": "...", "errors": { "field": ["..."] } }`. Line-item errors use dot keys: `items.0.quantity` |
 | Other errors | `{ "message": "..." }` with 401, 403, 404, 409 or 500. The message is shown to the user in a toast, so write it in Arabic |
+| Permissions | Every write checks the caller's role and answers 403 when the role lacks the action, e.g. `دورك «مبيعات» لا يسمح بإضافة في الحسابات.` (wording: `دورك «<role label>» لا يسمح ب<action> في <module>.`). The UI hides what a role can't do, but the server is the gate |
 | Dates | `YYYY-MM-DD` for dates, ISO-8601 for timestamps |
 | Money | Plain numbers in EGP (no currency strings) |
 | No content | `DELETE` returns `204` |
@@ -38,14 +39,21 @@ Paginator `meta` the UI reads: `current_page`, `last_page`, `per_page`, `total`,
   "role": "admin", "role_label": "مدير النظام", "status": "active",
   "last_login_at": "2026-12-14T08:56:00Z", "created_at": "…",
   "permissions": {
-    "dashboard": ["view"], "users": ["view", "create", "update", "delete"],
-    "accounting": [], "products": ["view"], "inventory": ["view"], "hr": []
+    "dashboard": ["view"], "sales": ["view", "create", "update"],
+    "accounting": ["view", "create", "approve"], "products": ["view"], "hr": []
   }
 }
 ```
 
-Modules: `dashboard`, `users`, `accounting`, `products`, `inventory`, `hr`.
-Actions: `view`, `create`, `update`, `delete`. A module without `view` is hidden from the sidebar.
+Modules (sidebar order): `dashboard`; selling: `sales`, `customers`, `store`;
+operations: `production`, `projects`, `purchasing`, `products`, `inventory`;
+finance: `accounting`, `reports`; admin: `hr`, `users`, `settings`.
+Actions: `view`, `create`, `update`, `delete`, `approve`. A module without `view` is hidden from the
+sidebar and its pages show "not available for your role". `approve` is the second signature:
+posting a journal entry, deciding a leave request.
+
+Demo accounts (password `password` for all): `admin@`, `accountant@`, `sales@`, `production@`,
+`store@`, `hr@`, `marketing@mercado.test`.
 
 For cookie mode (`VITE_AUTH_MODE=cookie`) the app calls `GET /sanctum/csrf-cookie` before `POST /login`,
 and `login` may omit `token`.
@@ -62,15 +70,19 @@ and `login` may omit `token`.
   "receivables": { "total": 887221, "overdue": 607346, "overdue_count": 19 },
   "stock": { "low_count": 7, "out_count": 2 },
   "attendance": { "rate": 0.84, "present": 37, "expected": 44, "late": 4, "absent": 7 },
-  "by_category": [{ "id": 6, "name": "عدد يدوية", "amount": 325300 }],
+  "by_category": [{ "id": 1, "name": "مطبوعات ورقية", "amount": 325300 }],
+  "by_line": [{ "id": "print", "name": "طباعة", "amount": 1120400 }, { "id": "ads", "name": "دعاية وتسويق", "amount": 608606 }],
   "recent_invoices": [ /* invoice, see below */ ],
   "attention": {
     "leave_requests": [ /* leave request, status = pending */ ],
     "overdue_invoices": [ /* top 4 invoices by balance */ ],
-    "low_stock": [ /* products where stock_level != ok */ ]
+    "low_stock": [ /* stock-kept products where stock_level != ok */ ]
   }
 }}
 ```
+
+Every figure comes from issued invoices: revenue is their subtotal (before VAT); `cash` is the part sold
+to customers who pay on the day (due date = issue date), `credit` is the rest.
 
 ## Users & roles
 
@@ -81,36 +93,47 @@ and `login` may omit `token`.
 | PUT | `/users/{id}` | same fields + `status`. Suspending yourself → 422 on `status` |
 | DELETE | `/users/{id}` | deleting yourself → 403 |
 | GET | `/roles` | `{ data: [{ id, name, label, description, permissions, users_count }] }` (not paginated) |
-| PUT | `/roles/{id}` | `{ permissions }`. The `admin` role is fixed → 403 |
+| PUT | `/roles/{id}` | `{ permissions }`. The `admin` role is fixed → 403. Unknown modules or actions are dropped, and any action implies `view` |
 
 ## Products
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/categories` | `{ data: [{ id, name, products_count }] }` |
-| GET | `/products` | filters: `search` (name, sku, barcode), `category_id`, `status` (`active`, `draft`, `archived`), `stock` (`low` = low or out, `out`) |
-| GET | `/products/{id}` | adds `stock: [{ warehouse: { id, name }, quantity }]` |
-| POST | `/products` | see fields below. `sku` unique; `sale_price` ≥ `cost_price` |
-| PUT | `/products/{id}` | same |
+| GET | `/categories` | `{ data: [{ id, name, line, products_count }] }` |
+| GET | `/products` | filters: `search` (name, sku, barcode), `type`, `line`, `category_id`, `status` (`active`, `draft`, `archived`), `stock` (`low` = low or out, `out`). Default order: printed, services, stocked, materials, then `sku` |
+| GET | `/products/{id}` | adds `stock: [{ warehouse: { id, name }, quantity }]`, only for stock-kept items and only the warehouses that hold their kind |
+| POST | `/products` | see fields below. Required: `type`, `line`, `name`, `sku` (unique), `unit`. `sale_price` ≥ `cost_price`, `b2b_price` ≤ `sale_price` (422 on `b2b_price`: `سعر الشركات أعلى من سعر الأفراد.`), `min_qty` ≥ 1. Materials need no selling price |
+| PUT | `/products/{id}` | same. `type` can't change while the item has stock on hand |
 | DELETE | `/products/{id}` | 409 with a message when the product still has stock |
 
 ```json
-{ "id": 1, "sku": "MSK-01001", "barcode": "622…", "name": "…",
-  "category": { "id": 1, "name": "كابلات وأسلاك" }, "category_id": 1,
-  "unit": "لفة", "cost_price": 1850, "sale_price": 2430, "reorder_level": 12,
-  "stock_qty": 21, "stock_level": "ok|low|out", "status": "active", "updated_at": "…" }
+{ "id": 1, "sku": "PR-101", "barcode": "622…", "name": "كروت شخصية",
+  "type": "printed", "type_label": "مطبوع حسب الطلب",
+  "line": "print", "line_label": "طباعة",
+  "category": { "id": 1, "name": "مطبوعات ورقية" }, "category_id": 1,
+  "unit": "كارت", "cost_price": 0.9, "sale_price": 1.5, "b2b_price": 1.35, "min_qty": 500,
+  "on_website": true, "vendor": null, "reorder_level": null,
+  "stock_qty": null, "stock_level": null, "status": "active", "updated_at": "…" }
 ```
 
+| `type` | What it is | Stock |
+|---|---|---|
+| `printed` | made to order (cards, flyers, stickers) | none: `stock_qty` and `stock_level` are `null` |
+| `service` | design, campaigns, social media | none |
+| `stocked` | ready promotional goods (pens, mugs) | kept in finished-goods warehouses |
+| `material` | paper, ink, plates | kept in material warehouses; never sold on an invoice, `on_website` is always false |
+
+`line` is `print` or `ads`. `b2b_price` is what companies pay; individuals pay `sale_price`.
 `stock_qty` is the sum across warehouses; `stock_level` is `out` at 0, `low` at or below `reorder_level`.
 
 ## Inventory
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/warehouses` | `{ data: [{ id, code, name, city, manager: {id,name}, capacity, units, sku_count, stock_value, utilization }] }` — `utilization` is 0–1 |
-| GET | `/stock` | one row per product. filters: `search`, `warehouse_id`, `level` (`low`, `out`). Row: `{ id, sku, name, unit, category, reorder_level, quantity, by_warehouse: { "1": 6, "2": 4 }, level, value }` |
+| GET | `/warehouses` | `{ data: [{ id, code, name, city, holds, manager: {id,name}, capacity, units, sku_count, stock_value, utilization }] }`. `holds` is `material` or `stocked`; `utilization` is 0–1 |
+| GET | `/stock` | one row per stock-kept product (`stocked` and `material` only). filters: `search`, `warehouse_id`, `level` (`low`, `out`). Row: `{ id, sku, name, unit, category, type, type_label, reorder_level, quantity, by_warehouse: { "1": null, "3": 640 }, level, value }`. `by_warehouse` is `null` for a warehouse that doesn't hold that kind of item |
 | GET | `/stock-movements` | filters: `search`, `type`, `warehouse_id`. Newest first |
-| POST | `/stock-movements` | `type` (`in`, `out`, `transfer`, `adjustment`), `product_id`, `quantity`, `from_warehouse_id` (out/transfer/adjustment), `to_warehouse_id` (in/transfer), `note?`. Not enough stock → 422 on `quantity` |
+| POST | `/stock-movements` | `type` (`in`, `out`, `transfer`, `adjustment`), `product_id`, `quantity`, `from_warehouse_id` (out/transfer/adjustment), `to_warehouse_id` (in/transfer), `note?`. 422 on `product_id` for printed items and services; 422 on the warehouse field when it doesn't hold that kind (`«مخزن الخامات» لا يحفظ المنتجات الجاهزة.`); not enough stock → 422 on `quantity` |
 
 Movement:
 
@@ -123,19 +146,23 @@ Movement:
 
 Adjustments carry a signed `quantity` (e.g. `-2`).
 
+Each movement also posts to the journal at cost: receiving is Dr stock (1106 materials, 1107 goods) /
+Cr 2105 goods received not invoiced; issuing is Dr usage (5101 materials, 5102 cost of goods sold) /
+Cr stock; an adjustment goes against 5208 stock differences; a transfer posts nothing.
+
 ## Accounting
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/customers` | `{ data: [{ id, name, phone, city }] }` |
+| GET | `/customers` | `{ data: [{ id, code, name, type, phone, city, payment_terms, credit_limit }] }`. `type` is `company` or `individual`; companies get `b2b_price` and pay within `payment_terms` days, individuals pay on the day |
 | GET | `/invoices` | filters: `search` (number, customer), `status` |
 | GET | `/invoices/summary` | `{ data: { receivables, open_count, overdue, aging: [{ key, label, amount, count }], issued_this_month, issued_this_month_count } }` — aging keys: `current`, `1_30`, `31_60`, `60_plus` |
 | GET | `/invoices/{id}` | adds `items` |
-| POST | `/invoices` | `customer_id`, `issue_date`, `due_date`, `items: [{ product_id, quantity, unit_price }]`, `draft` (bool). 14% VAT computed server-side. Issuing (not drafting) takes stock out |
-| POST | `/invoices/{id}/payments` | `{ amount }`. More than the balance → 422 on `amount` |
-| GET | `/journal-entries` | filters: `search`, `status` (`posted`, `draft`) |
-| POST | `/journal-entries` | `date`, `description`, `lines: [{ account_id, debit, credit }]`, `post` (bool). Unbalanced → 422 on `lines` |
-| GET | `/accounts` | flat chart of accounts, not paginated: `{ id, code, name, type, parent_id, balance, is_group }`. Group balances are the sum of their children |
+| POST | `/invoices` | `customer_id`, `issue_date`, `due_date`, `items: [{ product_id, quantity, unit_price, discount_pct? }]`, `draft` (bool). 14% VAT on the discounted subtotal, computed server-side and rounded to the piaster. Materials can't be invoiced (422 on `items.N.product_id`); only `stocked` items check stock. Issuing (not drafting) posts the entry below and takes stocked items out |
+| POST | `/invoices/{id}/payments` | `{ amount, account }`. `account` is the code of the cash or bank account that received it: `1101` main cash, `1102` National Bank of Egypt, `1103` Banque Misr, `1104` Paymob. Defaults to `1102`; any other code → 422 on `account`. More than the balance → 422 on `amount` |
+| GET | `/journal-entries` | filters: `search`, `status` (`posted`, `draft`). Newest first. Entry: `{ id, number, date, description, status, source, total, created_by, lines: [{ account: { id, code, name }, debit, credit }] }`. `source` names the document behind the entry (`{ type: "invoice" | "cogs" | "payment" | "movement", id }`) or is `null` for a manual entry |
+| POST | `/journal-entries` | `date`, `description`, `lines: [{ account_id, debit, credit }]`, `post` (bool). Unbalanced → 422 on `lines`. Lines must use leaf accounts and be either debit or credit. Saving needs `accounting.create`; `post: true` also needs `accounting.approve` |
+| GET | `/accounts` | flat chart of accounts, not paginated: `{ id, code, name, type, parent_id, parent_code, balance, is_group }`. Every balance is computed from posted journal lines; group balances are the sum of their children |
 
 Invoice:
 
@@ -147,6 +174,14 @@ Invoice:
 ```
 
 Account `type`: `asset`, `liability`, `equity`, `revenue`, `expense`.
+
+The books are double-entry: nothing writes a balance directly. What each document posts:
+
+| Document | Debit | Credit |
+|---|---|---|
+| Issued invoice | 1105 customers (total) | 4101 print revenue / 4102 ads revenue (by line), 2103 VAT payable |
+| …for stocked items, at cost | 5102 cost of goods sold | 1107 finished goods |
+| Payment | the receiving account (1101–1104) | 1105 customers |
 
 ## HR
 
@@ -228,12 +263,29 @@ $products = Product::query()
     ->withSum('stocks as stock_qty', 'quantity')
     ->when($request->search, fn ($q, $s) => $q->where(fn ($q) => $q
         ->where('name', 'like', "%{$s}%")->orWhere('sku', 'like', "%{$s}%")->orWhere('barcode', $s)))
+    ->when($request->type, fn ($q, $t) => $q->where('type', $t))
+    ->when($request->line, fn ($q, $l) => $q->where('line', $l))
     ->when($request->category_id, fn ($q, $id) => $q->where('category_id', $id))
     ->when($request->status, fn ($q, $s) => $q->where('status', $s))
+    ->orderByRaw("FIELD(type, 'printed', 'service', 'stocked', 'material')")
     ->orderBy('sku')
     ->paginate($request->integer('per_page', 15));
 
 return ProductResource::collection($products);
+```
+
+```php
+// One gate for every write. Role permissions are stored as JSON: { "sales": ["view", "create"], … }
+Gate::define('erp', fn (User $user, string $module, string $action) =>
+    in_array($action, $user->role->permissions[$module] ?? [], true)
+        ? Response::allow()
+        : Response::deny("دورك «{$user->role->label}» لا يسمح ب".__("actions.$action")." في ".__("modules.$module")."."));
+
+// InvoiceController@store
+Gate::authorize('erp', ['sales', 'create']);
+// JournalEntryController@store
+Gate::authorize('erp', ['accounting', 'create']);
+if ($request->boolean('post')) Gate::authorize('erp', ['accounting', 'approve']);
 ```
 
 For cookie mode set `SANCTUM_STATEFUL_DOMAINS=localhost:5173` and keep `supports_credentials => true`

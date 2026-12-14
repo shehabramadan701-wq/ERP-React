@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <title>مشكاة — نظام إدارة الموارد</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try {
+        var t = localStorage.getItem('mishkah:theme:v1');
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+      } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
+    <script type="module" crossorigin src="./assets/index-BarME22N.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-OVgaGYCh.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 // Totals for any document with item lines: quotes, orders, invoices, bills, returns.
 // The UI and the mock API both use these, so the number on screen is the number saved.
-import { round2 } from './money'
+import { round2 } from './money.js'
 
 export const VAT_RATE = 0.14
 

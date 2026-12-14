@@ -48,5 +48,4 @@ const CHART = [
 
 export const accounts = CHART.map(([code, name, type, parent_code], i) => ({ id: i + 1, code, name, type, parent_code }))
 
-// Where money can sit, for payment and transfer forms.
-export const CASH_ACCOUNTS = ['1101', '1102', '1103', '1104']
+export { CASH_ACCOUNTS } from '../../../domain/accounts'

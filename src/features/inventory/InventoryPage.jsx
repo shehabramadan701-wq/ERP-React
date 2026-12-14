@@ -4,7 +4,7 @@ import { useGetWarehousesQuery, useGetStockQuery, useGetMovementsQuery } from '.
 import { useGetProductsQuery } from '../products/productsApi'
 import { MovementForm } from './MovementForm'
 import { useListParams } from '../../lib/hooks'
-import { number, compact, money, dayMonth, time } from '../../lib/format'
+import { number, compact, dayMonth, time } from '../../lib/format'
 import { STOCK_LEVEL, MOVEMENT_TYPE } from '../../lib/labels'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Tabs, useTab } from '../../components/ui/Tabs'
@@ -35,7 +35,7 @@ export default function InventoryPage() {
     <>
       <PageHeader
         title="المخزون"
-        description={warehouses ? `${warehouses.length} مخازن، قيمة البضاعة فيها ${money(totalValue)} بسعر التكلفة.` : ' '}
+        description={warehouses ? `${warehouses.length} مخازن، قيمة البضاعة فيها ${number(totalValue)} ج.م بسعر التكلفة.` : ' '}
         actions={
           canMove ? (
             <button type="button" className="btn btn-primary" onClick={() => setMoving(true)}>

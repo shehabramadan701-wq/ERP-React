@@ -1,6 +1,6 @@
 // Double-entry bookkeeping. Every balance and report in the system is read
 // from journal lines through these functions, so the numbers always agree.
-import { round2, toPiasters } from './money'
+import { round2, toPiasters } from './money.js'
 
 // Which side increases an account of each type.
 export const NORMAL = { asset: 1, expense: 1, liability: -1, equity: -1, revenue: -1 }

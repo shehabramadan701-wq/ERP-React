@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useGetAccountsQuery } from './accountingApi'
-import { number } from '../../lib/format'
+import { amount } from '../../lib/format'
 import { ACCOUNT_TYPE } from '../../lib/labels'
 import { QueryError } from '../../components/ui/QueryError'
 
@@ -64,7 +64,7 @@ export function AccountsTab() {
                     </td>
                     <td className="text-fg-3">{a.depth === 0 ? ACCOUNT_TYPE[a.type] : ''}</td>
                     <td className={`num cell-end ${a.depth === 0 ? 'font-medium' : a.is_group ? '' : 'text-fg-2'}`}>
-                      {a.balance < 0 ? `(${number(-a.balance)})` : number(a.balance)}
+                      {a.balance < 0 ? `(${amount(-a.balance)})` : amount(a.balance)}
                     </td>
                   </tr>
                 ))}

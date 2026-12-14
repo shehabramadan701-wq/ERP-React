@@ -16,7 +16,7 @@ export const accountingApi = baseApi.injectEndpoints({
       invalidatesTags: [{ type: 'Invoice', id: 'LIST' }, { type: 'Invoice', id: 'SUMMARY' }, 'Dashboard', 'Account', 'Stock', 'Product', 'Warehouse', { type: 'Movement', id: 'LIST' }],
     }),
     recordPayment: build.mutation({
-      query: ({ id, amount }) => ({ url: `/invoices/${id}/payments`, method: 'POST', body: { amount } }),
+      query: ({ id, amount, account }) => ({ url: `/invoices/${id}/payments`, method: 'POST', body: { amount, account } }),
       invalidatesTags: (_r, _e, { id }) => [{ type: 'Invoice', id }, { type: 'Invoice', id: 'LIST' }, { type: 'Invoice', id: 'SUMMARY' }, 'Dashboard', 'Account'],
     }),
     getCustomers: build.query({

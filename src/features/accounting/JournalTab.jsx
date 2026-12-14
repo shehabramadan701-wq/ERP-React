@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useGetJournalQuery } from './accountingApi'
 import { useListParams } from '../../lib/hooks'
-import { number, date } from '../../lib/format'
+import { date, amount } from '../../lib/format'
 import { JOURNAL_STATUS } from '../../lib/labels'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { Pagination } from '../../components/ui/Pagination'
@@ -87,7 +87,7 @@ export function JournalTab() {
                             <td className="num whitespace-nowrap text-fg-2">{j.number}</td>
                             <td className="whitespace-nowrap text-fg-2">{date(j.date)}</td>
                             <td className="min-w-[220px]">{j.description}</td>
-                            <td className="num cell-end">{number(j.total)}</td>
+                            <td className="num cell-end">{amount(j.total)}</td>
                             <td>
                               <Status map={JOURNAL_STATUS} value={j.status} />
                             </td>
@@ -112,8 +112,8 @@ export function JournalTab() {
                                           <span className="num me-2 text-fg-3">{l.account?.code}</span>
                                           {l.account?.name}
                                         </td>
-                                        <td className="num py-1.5 text-end">{l.debit ? number(l.debit) : '—'}</td>
-                                        <td className="num py-1.5 text-end">{l.credit ? number(l.credit) : '—'}</td>
+                                        <td className="num py-1.5 text-end">{l.debit ? amount(l.debit) : '—'}</td>
+                                        <td className="num py-1.5 text-end">{l.credit ? amount(l.credit) : '—'}</td>
                                       </tr>
                                     ))}
                                   </tbody>

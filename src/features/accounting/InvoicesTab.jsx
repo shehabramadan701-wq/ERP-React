@@ -3,7 +3,7 @@ import { Banknote } from 'lucide-react'
 import { useGetInvoicesQuery, useGetInvoiceSummaryQuery } from './accountingApi'
 import { PaymentForm } from './PaymentForm'
 import { useListParams } from '../../lib/hooks'
-import { number, compact, money, dayMonth, days, count } from '../../lib/format'
+import { number, amount, compact, money, dayMonth, days, count } from '../../lib/format'
 import { INVOICE_STATUS } from '../../lib/labels'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { DataTable } from '../../components/ui/DataTable'
@@ -63,12 +63,12 @@ export function InvoicesTab() {
         </span>
       ),
     },
-    { key: 'total', header: 'الإجمالي', align: 'end', render: (i) => <span className="num">{number(i.total)}</span> },
+    { key: 'total', header: 'الإجمالي', align: 'end', render: (i) => <span className="num">{amount(i.total)}</span> },
     {
       key: 'balance',
       header: 'المتبقي',
       align: 'end',
-      render: (i) => <span className={`num ${i.balance === 0 ? 'text-fg-3' : ''}`}>{i.balance === 0 ? '—' : number(i.balance)}</span>,
+      render: (i) => <span className={`num ${i.balance === 0 ? 'text-fg-3' : ''}`}>{i.balance === 0 ? '—' : amount(i.balance)}</span>,
     },
     { key: 'status', header: 'الحالة', render: (i) => <Status map={INVOICE_STATUS} value={i.status} /> },
     {

@@ -5,26 +5,32 @@ import { Field } from '../../components/ui/Field'
 import { fieldError } from '../../api/errors'
 import { money } from '../../lib/format'
 import { pushToast } from '../ui/uiSlice'
-import { useRecordPaymentMutation } from './accountingApi'
+import { useGetAccountsQuery, useRecordPaymentMutation } from './accountingApi'
+import { CASH_ACCOUNTS } from '../../domain/accounts'
 
 export function PaymentForm({ invoice, onClose }) {
   const dispatch = useDispatch()
   const [amount, setAmount] = useState('')
+  const [account, setAccount] = useState('1102')
   const [record, state] = useRecordPaymentMutation()
+  const { data: accounts } = useGetAccountsQuery(undefined, { skip: !invoice })
+  const cashAccounts = accounts?.filter((a) => CASH_ACCOUNTS.includes(a.code)) ?? []
 
   useEffect(() => {
     if (invoice) {
       state.reset()
       setAmount(String(invoice.balance))
+      setAccount('1102')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoice])
 
   const onSubmit = async (e) => {
     e.preventDefault()
-    const res = await record({ id: invoice.id, amount })
+    const res = await record({ id: invoice.id, amount, account })
     if (res.error) return
-    dispatch(pushToast(`سُجّلت دفعة ${money(Number(amount))} على ${invoice.number}`))
+    const into = cashAccounts.find((a) => a.code === account)?.name
+    dispatch(pushToast(`سُجّلت دفعة ${money(Number(amount))} على ${invoice.number}${into ? ` في ${into}` : ''}`))
     onClose()
   }
 
@@ -59,7 +65,16 @@ export function PaymentForm({ invoice, onClose }) {
             </div>
           </dl>
           <Field label="المبلغ المحصّل (ج.م)" error={fieldError(state.error, 'amount')}>
-            <input className="control num" type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+            <input className="control num" type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+          </Field>
+          <Field label="استُلم في" error={fieldError(state.error, 'account')}>
+            <select className="control" value={account} onChange={(e) => setAccount(e.target.value)}>
+              {cashAccounts.map((a) => (
+                <option key={a.code} value={a.code}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
           </Field>
         </form>
       ) : null}

@@ -2,6 +2,7 @@
 
 const nf = new Intl.NumberFormat('en-US')
 const nf1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
+const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const compactNf = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })
 const shortDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' })
@@ -14,7 +15,9 @@ export const CURRENCY = 'ج.م'
 export const number = (n) => nf.format(Math.round(n ?? 0))
 export const decimal = (n) => nf1.format(n ?? 0)
 export const compact = (n) => compactNf.format(n ?? 0)
-export const money = (n) => `${nf.format(Math.round(n ?? 0))} ${CURRENCY}`
+// Money to the piaster, always two decimals so columns line up: 1,350.00, 341.66.
+export const amount = (n) => nf2.format(Math.round((n ?? 0) * 100) / 100)
+export const money = (n) => `${amount(n)} ${CURRENCY}`
 export const percent = (ratio, digits = 0) => `${(ratio * 100).toFixed(digits)}%`
 
 export const signed = (n, f = number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${f(Math.abs(n))}`

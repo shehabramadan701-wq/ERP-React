@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { createBrowserRouter, createHashRouter } from 'react-router'
+import { createBrowserRouter, createHashRouter, createMemoryRouter } from 'react-router'
 import { AppShell } from '../components/layout/AppShell'
 import { loaders } from '../components/layout/nav'
 import LoginPage from '../features/auth/LoginPage'
@@ -12,10 +12,14 @@ const Accounting = lazy(loaders.accounting)
 const Hr = lazy(loaders.hr)
 const Users = lazy(loaders.users)
 
-// Static hosts such as GitHub Pages cannot send deep links back to index.html,
-// so the demo build (`npm run build:demo`) uses #/ URLs. The normal build,
-// served by Laravel or any server with a fallback route, keeps clean URLs.
-const createRouter = import.meta.env.VITE_ROUTER === 'hash' ? createHashRouter : createBrowserRouter
+// VITE_ROUTER picks how pages map to the address bar:
+// - unset: clean URLs (/products). Use when Laravel or any server falls back to index.html.
+// - hash: #/products. For static hosts such as GitHub Pages (`npm run build:demo`).
+// - memory: the address bar never changes. For embedding in a sandboxed iframe.
+const createRouter = {
+  hash: createHashRouter,
+  memory: createMemoryRouter,
+}[import.meta.env.VITE_ROUTER] ?? createBrowserRouter
 
 export const router = createRouter([
   { path: '/login', element: <LoginPage /> },

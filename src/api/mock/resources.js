@@ -104,6 +104,7 @@ export function warehouseResource(w) {
     code: w.code,
     name: w.name,
     city: w.city,
+    holds: w.holds,
     manager: brief(manager),
     capacity: w.capacity,
     units,

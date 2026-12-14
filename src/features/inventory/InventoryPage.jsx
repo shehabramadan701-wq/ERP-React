@@ -75,7 +75,12 @@ function StockTab({ warehouses }) {
           key: `w${w.id}`,
           header: w.name.replace('فرع ', ''),
           align: 'end',
-          render: (r) => <span className={`num ${r.by_warehouse[w.id] === 0 ? 'text-fg-3' : 'text-fg-2'}`}>{number(r.by_warehouse[w.id])}</span>,
+          render: (r) =>
+            r.by_warehouse[w.id] === null ? (
+              <span className="text-fg-3" title={`«${w.name}» لا يحفظ هذا النوع`}>—</span>
+            ) : (
+              <span className={`num ${r.by_warehouse[w.id] === 0 ? 'text-fg-3' : 'text-fg-2'}`}>{number(r.by_warehouse[w.id])}</span>
+            ),
         }))),
     {
       key: 'quantity',

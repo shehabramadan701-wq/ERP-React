@@ -40,4 +40,19 @@ describe('products API', () => {
     const holds = db.warehouses.filter((w) => w.holds === 'material').map((w) => String(w.id))
     expect(Object.keys(db.stock[res.body.data.id])).toEqual(holds)
   })
+
+  test('warehouses say which kind of item they hold', () => {
+    const res = callApi('GET', '/warehouses')
+    const holds = Object.fromEntries(res.body.data.map((w) => [w.name, w.holds]))
+    expect(holds['مخزن الخامات']).toBe('material')
+    expect(holds['مخزن المنتجات الجاهزة']).toBe('stocked')
+  })
+
+  test('stock rows leave warehouses that cannot hold the item empty', () => {
+    const res = callApi('GET', '/stock', { query: { search: 'قلم دعائي' } })
+    const [pen] = res.body.data
+    const byName = (name) => pen.by_warehouse[db.warehouses.find((w) => w.name === name).id]
+    expect(byName('مخزن الخامات')).toBeNull()
+    expect(typeof byName('مخزن المنتجات الجاهزة')).toBe('number')
+  })
 })

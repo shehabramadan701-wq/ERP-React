@@ -31,6 +31,15 @@ export function MovementForm({ open, onClose, products, warehouses }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
+  // Only stock-kept items move, and only between warehouses that hold their kind.
+  const tracked = products?.filter((p) => p.stock_qty !== null) ?? []
+  const picked = tracked.find((p) => p.id === Number(values.product_id))
+  const places = warehouses?.filter((w) => !picked || w.holds === picked.type) ?? []
+  const groups = [
+    { type: 'stocked', label: 'منتجات جاهزة' },
+    { type: 'material', label: 'خامات' },
+  ]
+
   const needsFrom = values.type !== 'in'
   const needsTo = values.type === 'in' || values.type === 'transfer'
   const available = product && values.from_warehouse_id ? product.stock.find((s) => s.warehouse.id === Number(values.from_warehouse_id))?.quantity : null
@@ -74,12 +83,29 @@ export function MovementForm({ open, onClose, products, warehouses }) {
           </div>
         </div>
         <Field label="الصنف" error={err('product_id')} className="col-span-2">
-          <select className="control" {...bind('product_id')}>
+          <select
+            className="control"
+            value={values.product_id}
+            onChange={(e) => {
+              // A different kind of item lives in different warehouses, so drop picks that no longer fit.
+              const next = tracked.find((p) => p.id === Number(e.target.value))
+              const fits = (id) => !id || !next || warehouses?.find((w) => w.id === Number(id))?.holds === next.type
+              set('product_id', e.target.value)
+              if (!fits(values.from_warehouse_id)) set('from_warehouse_id', '')
+              if (!fits(values.to_warehouse_id)) set('to_warehouse_id', '')
+            }}
+          >
             <option value="">اختر صنفًا</option>
-            {products?.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.sku} — {p.name}
-              </option>
+            {groups.map((g) => (
+              <optgroup key={g.type} label={g.label}>
+                {tracked
+                  .filter((p) => p.type === g.type)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.sku})
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </select>
         </Field>
@@ -87,7 +113,7 @@ export function MovementForm({ open, onClose, products, warehouses }) {
           <Field label={values.type === 'adjustment' ? 'المخزن' : 'من مخزن'} error={err('from_warehouse_id')}>
             <select className="control" {...bind('from_warehouse_id')}>
               <option value="">اختر مخزنًا</option>
-              {warehouses?.map((w) => (
+              {places.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
                 </option>
@@ -99,7 +125,7 @@ export function MovementForm({ open, onClose, products, warehouses }) {
           <Field label="إلى مخزن" error={err('to_warehouse_id')}>
             <select className="control" {...bind('to_warehouse_id')}>
               <option value="">اختر مخزنًا</option>
-              {warehouses?.map((w) => (
+              {places.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
                 </option>
@@ -114,7 +140,7 @@ export function MovementForm({ open, onClose, products, warehouses }) {
         >
           <input className="control num" type="number" {...bind('quantity')} />
         </Field>
-        <Field label="ملاحظة" error={err('note')} className={needsFrom && needsTo ? 'col-span-2' : ''} hint="اختياري — رقم أمر الشراء أو سبب الصرف.">
+        <Field label="ملاحظة" error={err('note')} className={needsFrom && needsTo ? 'col-span-2' : ''} hint="اختياري: رقم أمر الشراء أو سبب الصرف.">
           <input className="control" {...bind('note')} />
         </Field>
       </form>

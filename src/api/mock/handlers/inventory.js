@@ -17,7 +17,7 @@ route('GET', '/stock', ({ query }) => {
     .filter((p) => !wid || find(db.warehouses, wid)?.holds === p.type)
     .map((p) => {
       const base = productResource(p)
-      const by_warehouse = Object.fromEntries(db.warehouses.map((w) => [w.id, db.stock[p.id]?.[w.id] ?? 0]))
+      const by_warehouse = Object.fromEntries(db.warehouses.map((w) => [w.id, w.holds === p.type ? (db.stock[p.id]?.[w.id] ?? 0) : null]))
       const qty = wid ? by_warehouse[wid] : base.stock_qty
       return {
         id: p.id,

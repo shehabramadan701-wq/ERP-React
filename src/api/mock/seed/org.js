@@ -92,7 +92,7 @@ for (const d of departments) {
 }
 
 const LEAVE_TYPES = ['annual', 'annual', 'annual', 'sick', 'casual', 'unpaid']
-const LEAVE_REASONS = { annual: 'إجازة سنوية', sick: 'ظرف صحي — مرفق تقرير طبي', casual: 'ظرف عائلي طارئ', unpaid: 'سفر خارج البلاد' }
+const LEAVE_REASONS = { annual: 'إجازة سنوية', sick: 'ظرف صحي، مرفق تقرير طبي', casual: 'ظرف عائلي طارئ', unpaid: 'سفر خارج البلاد' }
 export const leaves = []
 for (let i = 1; i <= 24; i++) {
   const e = r.pick(employees.filter((x) => x.status !== 'terminated' && x.id > 1))

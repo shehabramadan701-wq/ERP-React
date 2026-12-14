@@ -49,8 +49,8 @@ export default function ProductionPage() {
             aria-pressed={String(params.machine_id) === String(m.id)}
             className={`panel p-4 text-start transition-colors hover:border-fg-3 ${String(params.machine_id) === String(m.id) ? 'border-fg-2' : ''}`}
           >
-            <div className="truncate text-sm">{m.name.split(' — ')[0]}</div>
-            <div className="mt-0.5 text-2xs text-fg-3">{m.name.split(' — ')[1]}</div>
+            <div className="truncate text-sm">{m.name}</div>
+            <div className="mt-0.5 text-2xs text-fg-3">{m.type}</div>
             <div className="mt-3 flex items-baseline gap-3 text-xs text-fg-2">
               <span>
                 <span className="num text-base text-fg">{m.queue}</span> في الطابور
@@ -134,7 +134,7 @@ function WorkOrderDetail({ id, onClose, machines, onAdvance, canMove, busy }) {
       open={Boolean(id)}
       onClose={onClose}
       size="lg"
-      title={wo ? `${wo.number} — ${wo.product?.name}` : 'أمر شغل'}
+      title={wo ? `${wo.number}، ${wo.product?.name}` : 'أمر شغل'}
       description={wo ? `${wo.customer?.name}، أمر البيع ${wo.order?.number}` : ''}
       footer={
         wo && canMove && !['ready', 'delivered'].includes(wo.stage) ? (
@@ -172,7 +172,7 @@ function WorkOrderDetail({ id, onClose, machines, onAdvance, canMove, busy }) {
               <select className="control" value={wo.machine?.id ?? ''} disabled={!canMove} onChange={(e) => run(update({ id: wo.id, machine_id: e.target.value }), 'اتغيرت الماكينة')}>
                 {machines?.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name.split(' — ')[0]}
+                    {m.name}
                   </option>
                 ))}
               </select>
@@ -180,7 +180,7 @@ function WorkOrderDetail({ id, onClose, machines, onAdvance, canMove, busy }) {
           </dl>
 
           <section>
-            <h3 className="mb-2 text-sm font-medium">الخامات {wo.materials_issued ? <span className="text-xs font-normal text-fg-3">— اتصرفت من المخزن</span> : null}</h3>
+            <h3 className="mb-2 text-sm font-medium">الخامات {wo.materials_issued ? <span className="ms-2 text-xs font-normal text-fg-3">اتصرفت من المخزن</span> : null}</h3>
             {wo.materials.length ? (
               <ul className="divide-y divide-line-soft rounded-[var(--radius-md)] border border-line text-sm">
                 {wo.materials.map((m) => {
@@ -208,7 +208,7 @@ function WorkOrderDetail({ id, onClose, machines, onAdvance, canMove, busy }) {
               {wo.history.map((h, i) => (
                 <li key={i} className="relative">
                   <span className="absolute -start-[21px] top-1.5 size-2 rounded-full bg-fg-3" aria-hidden="true" />
-                  {h.label} <span className="text-xs text-fg-3">— {relative(h.at)}{h.user ? `، ${h.user}` : ''}</span>
+                  {h.label} <span className="ms-2 text-xs text-fg-3">{relative(h.at)}{h.user ? `، ${h.user}` : ''}</span>
                 </li>
               ))}
             </ol>

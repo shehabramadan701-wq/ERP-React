@@ -50,7 +50,7 @@ export function postMovement(db, m, product, userId) {
   }[m.type]
   return post(db, {
     date: m.created_at.slice(0, 10),
-    description: `${m.note || 'حركة مخزون'} — ${product.name} (${m.reference})`,
+    description: `${m.note || 'حركة مخزون'}، ${product.name} (${m.reference})`,
     source: { type: 'movement', id: m.id },
     lines,
     created_by: userId,
@@ -80,7 +80,7 @@ export function postInvoice(db, inv, customer, userId) {
   }
   post(db, {
     date: inv.issue_date,
-    description: `فاتورة ${inv.number} — ${customer.name}`,
+    description: `فاتورة ${inv.number}، ${customer.name}`,
     source: { type: 'invoice', id: inv.id },
     lines: [
       { account: '1105', debit: inv.total },

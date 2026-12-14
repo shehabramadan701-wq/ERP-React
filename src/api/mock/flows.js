@@ -135,7 +135,7 @@ export function newProject(db, { order, product: p, item, status = 'planning' })
   return {
     id: nextId(db.projects),
     number: docNumber(db, 'PRJ', order.date, 4),
-    name: `${p.name} — ${db.customers.find((c) => c.id === order.customer_id)?.name}`,
+    name: `${p.name}، ${db.customers.find((c) => c.id === order.customer_id)?.name}`,
     customer_id: order.customer_id,
     order_id: order.id,
     product_id: p.id,
@@ -250,7 +250,7 @@ export function postReturn(db, inv, { items, reason = '', userId, date = todayIs
   inv.credited = round2((inv.credited ?? 0) + ret.total)
   post(db, {
     date,
-    description: `مرتجع ${ret.number} على ${inv.number} — ${customer.name}`,
+    description: `مرتجع ${ret.number} على ${inv.number}، ${customer.name}`,
     source: { type: 'return', id: ret.id },
     lines: [
       { account: '4104', debit: totals.subtotal },
@@ -342,7 +342,7 @@ export function receivePurchase(db, po, { lines, userId, date = todayIso() }) {
     const value = round2(qty * it.unit_price)
     post(db, {
       date,
-      description: `استلام ${po.number} — ${p.name}`,
+      description: `استلام ${po.number}، ${p.name}`,
       source: { type: 'purchase_receipt', id: po.id },
       lines: [{ account: stockAccount(p), debit: value }, { account: '2105', credit: value }],
       created_by: userId,
@@ -371,7 +371,7 @@ export function billPurchase(db, po, { userId, date = todayIso() }) {
   db.bills.unshift(bill)
   post(db, {
     date,
-    description: `فاتورة مورد ${bill.number} — ${supplier.name} (${po.number})`,
+    description: `فاتورة مورد ${bill.number}، ${supplier.name} (${po.number})`,
     source: { type: 'bill', id: bill.id },
     lines: [
       { account: '2105', debit: totals.subtotal },

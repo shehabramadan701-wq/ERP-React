@@ -260,7 +260,7 @@ route('GET', '/customers/:id', ({ params }) => {
   const rows = []
   for (const inv of db.invoices.filter((i) => i.customer_id === c.id && !i.is_draft)) {
     rows.push({ date: inv.issue_date, kind: 'invoice', reference: inv.number, description: inv.items.map((it) => it.description).join('، '), debit: inv.total, credit: 0 })
-    for (const p of db.payments.filter((x) => x.invoice_id === inv.id)) rows.push({ date: p.date, kind: 'payment', reference: inv.number, description: `تحصيل — ${db.accounts.find((a) => a.code === p.account)?.name ?? p.account}`, debit: 0, credit: p.amount })
+    for (const p of db.payments.filter((x) => x.invoice_id === inv.id)) rows.push({ date: p.date, kind: 'payment', reference: inv.number, description: `تحصيل في ${db.accounts.find((a) => a.code === p.account)?.name ?? p.account}`, debit: 0, credit: p.amount })
   }
   for (const x of db.returns.filter((r) => r.customer_id === c.id)) rows.push({ date: x.date, kind: 'return', reference: x.number, description: x.reason, debit: 0, credit: x.total })
   rows.sort((a, b) => (a.date === b.date ? (a.kind === 'invoice' ? -1 : 1) : a.date < b.date ? -1 : 1))

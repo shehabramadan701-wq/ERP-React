@@ -20,15 +20,21 @@ import { MODULE_GROUPS, MODULE_LABEL } from '../../domain/permissions'
 export const loaders = {
   dashboard: () => import('../../features/dashboard/DashboardPage.jsx'),
   sales: () => import('../../features/sales/SalesPage.jsx'),
+  customers: () => import('../../features/customers/CustomersPage.jsx'),
+  store: () => import('../../features/store/StorePage.jsx'),
+  production: () => import('../../features/production/ProductionPage.jsx'),
+  projects: () => import('../../features/projects/ProjectsPage.jsx'),
+  purchasing: () => import('../../features/purchasing/PurchasingPage.jsx'),
   products: () => import('../../features/products/ProductsPage.jsx'),
   inventory: () => import('../../features/inventory/InventoryPage.jsx'),
   accounting: () => import('../../features/accounting/AccountingPage.jsx'),
   hr: () => import('../../features/hr/HrPage.jsx'),
+  reports: () => import('../../features/reports/ReportsPage.jsx'),
   users: () => import('../../features/users/UsersPage.jsx'),
+  settings: () => import('../../features/settings/SettingsPage.jsx'),
 }
 
-// Every section of the ERP. A section shows in the sidebar once it is built
-// (it has a loader); the rest arrive phase by phase.
+// Every section of the ERP. A section shows in the sidebar once it has a loader.
 const SECTIONS = {
   dashboard: { to: '/', icon: LayoutDashboard, end: true },
   sales: { to: '/sales', icon: Receipt },

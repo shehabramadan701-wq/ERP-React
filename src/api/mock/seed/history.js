@@ -95,7 +95,7 @@ export function simulate(db) {
     db.bills.push(bill)
     book({
       date: isoDate(date),
-      description: `فاتورة مورد ${bill.number} — ${supplier.name} (${p.name})`,
+      description: `فاتورة مورد ${bill.number}، ${supplier.name} (${p.name})`,
       source: { type: 'bill', id: bill.id },
       lines: [
         { account: inventoryAccount(p), debit: net },
@@ -207,7 +207,7 @@ export function simulate(db) {
     const byLine = (line) => round2(items.filter((it) => it.line === line).reduce((s, it) => s + lineAmount(it), 0))
     book({
       date: issue,
-      description: `فاتورة ${invoice.number} — ${customer.name}`,
+      description: `فاتورة ${invoice.number}، ${customer.name}`,
       source: { type: 'invoice', id: invoice.id },
       lines: [
         { account: '1105', debit: total },
@@ -236,7 +236,7 @@ export function simulate(db) {
         const spend = round2(lineAmount(it) * p.media_share)
         book({
           date: issue,
-          description: `ميزانية إعلانات ممولة — ${invoice.number}`,
+          description: `ميزانية إعلانات ممولة، ${invoice.number}`,
           source: { type: 'media', id: invoice.id },
           lines: [{ account: '5103', debit: spend }, { account: payFrom('1103', spend), credit: spend }],
         })
@@ -345,11 +345,11 @@ export function simulate(db) {
         db.expenses.push(record)
         book({ date: iso, description, source: { type: 'expense', id: record.id }, created_by: ACCOUNTANT, lines: [{ account, debit: amount }, { account: record.paid_from, credit: amount }] })
       }
-      expense('5202', 93_000, `إيجار المطبعة والمعرض — ${month}`, '1102')
-      expense('5203', r.int(18, 27) * 1000, `كهرباء ومياه المطبعة — ${month}`, '1102')
+      expense('5202', 93_000, `إيجار المطبعة والمعرض عن ${month}`, '1102')
+      expense('5203', r.int(18, 27) * 1000, `كهرباء ومياه المطبعة عن ${month}`, '1102')
       expense('5204', r.int(5, 22) * 1000, r.pick(['صيانة ماكينة الأوفست', 'قطع غيار ماكينة الديجيتال', 'صيانة ماكينة القص']), '1101')
-      expense('5205', r.int(8, 14) * 1000, `بنزين وصيانة سيارات التوصيل — ${month}`, '1101')
-      expense('5206', r.int(10, 24) * 1000, `إعلانات ميركادو على السوشيال — ${month}`, '1103')
+      expense('5205', r.int(8, 14) * 1000, `بنزين وصيانة سيارات التوصيل عن ${month}`, '1101')
+      expense('5206', r.int(10, 24) * 1000, `إعلانات ميركادو على السوشيال عن ${month}`, '1103')
       expense('5209', r.int(3, 9) * 1000, 'مصروفات نثرية', '1101')
     }
     if (dom === 25 || dom === 26) {
@@ -381,7 +381,7 @@ export function simulate(db) {
       move(today, { type: 'out', product: p, quantity: take, from: wid, note, user: p.type === 'material' ? PRODUCTION : STOREKEEPER })
       book({
         date: isoDate(today),
-        description: `${note} — ${p.name}`,
+        description: `${note}، ${p.name}`,
         source: { type: 'consumption', product_id: p.id },
         lines: [{ account: expenseAccount, debit: take * p.cost_price }, { account: inventoryAccount(p), credit: take * p.cost_price }],
       })
@@ -394,8 +394,8 @@ export function simulate(db) {
 
   // Two entries the accountant is still working on.
   for (const [description, account, amount] of [
-    ['تسوية تأمين سيارات التوصيل — مقدم', '5209', 12_600],
-    ['إثبات عمولة مندوبي المبيعات — الشهر الحالي', '5201', 18_400],
+    ['تسوية تأمين سيارات التوصيل المدفوع مقدمًا', '5209', 12_600],
+    ['إثبات عمولة مندوبي المبيعات عن الشهر الحالي', '5201', 18_400],
   ]) {
     post(db, { date: isoDate(today), description, source: null, status: 'draft', created_by: ACCOUNTANT, lines: [{ account, debit: amount }, { account: '1102', credit: amount }] })
   }

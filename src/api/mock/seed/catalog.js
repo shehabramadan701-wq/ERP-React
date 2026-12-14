@@ -163,7 +163,7 @@ export const productByKey = Object.fromEntries(products.map((p) => [p.key, p]))
 // finished-goods store and the Nasr City showroom.
 export const warehouses = [
   { id: 1, code: 'WH-MAT', name: 'مخزن الخامات', city: 'العبور', manager_id: null, capacity: 900, holds: 'material' },
-  { id: 2, code: 'WH-PRS', name: 'المطبعة — خط الإنتاج', city: 'العبور', manager_id: null, capacity: 220, holds: 'material' },
+  { id: 2, code: 'WH-PRS', name: 'مخزن خط الإنتاج بالمطبعة', city: 'العبور', manager_id: null, capacity: 220, holds: 'material' },
   { id: 3, code: 'WH-FG', name: 'مخزن المنتجات الجاهزة', city: 'العبور', manager_id: null, capacity: 16000, holds: 'stocked' },
   { id: 4, code: 'WH-NSR', name: 'معرض مدينة نصر', city: 'القاهرة', manager_id: null, capacity: 4000, holds: 'stocked' },
 ]

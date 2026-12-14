@@ -55,16 +55,16 @@ route('GET', '/notifications', () => {
   add('inventory', 'view', low.length && { id: 'stock-low', kind: 'inventory', tone: 'warning', title: `${low.length} صنف وصل لحد الطلب`, body: low.slice(0, 3).map((p) => p.name).join('، '), to: '/inventory', at: `${todayIso()}T07:00:00.000Z` })
 
   const overdue = db.invoices.filter((i) => !i.is_draft && i.due_date < todayIso() && i.total - i.paid - (i.credited ?? 0) > 0.009)
-  add('accounting', 'view', overdue.length && { id: 'inv-overdue', kind: 'accounting', tone: 'danger', title: `${overdue.length} فاتورة متأخرة السداد`, body: 'راجع أعمار الديون واتصل بالعملاء.', to: '/accounting?status=overdue', at: `${todayIso()}T07:30:00.000Z` })
+  add('accounting', 'view', overdue.length && { id: 'inv-overdue', kind: 'accounting', tone: 'danger', title: `${overdue.length} فاتورة متأخرة السداد`, body: 'راجع أعمار الديون واتصل بالعملاء.', to: '/sales?status=overdue', at: `${todayIso()}T07:30:00.000Z` })
 
   const leaves = db.leaves.filter((l) => l.status === 'pending')
-  add('hr', 'approve', leaves.length && { id: 'leave-pending', kind: 'hr', tone: 'info', title: `${leaves.length} طلب إجازة مستني رد`, body: 'من الموارد البشرية', to: '/hr?tab=leaves', at: `${todayIso()}T09:00:00.000Z` })
+  add('hr', 'approve', leaves.length && { id: 'leave-pending', kind: 'hr', tone: 'info', title: `${leaves.length} طلب إجازة مستني رد`, body: 'من الموارد البشرية', to: '/hr?tab=leave', at: `${todayIso()}T09:00:00.000Z` })
 
   const vendors = db.vendors.filter((v) => v.status === 'pending')
   add('store', 'update', vendors.length && { id: 'vendor-pending', kind: 'store', tone: 'info', title: `${vendors.length} بائع جديد عايز ينضم للمتجر`, body: vendors.map((v) => v.name).join('، '), to: '/store?tab=vendors', at: `${todayIso()}T11:00:00.000Z` })
 
   const counting = db.stockCounts.filter((c) => c.status === 'counting')
-  add('inventory', 'update', counting.length && { id: 'count-open', kind: 'inventory', tone: 'info', title: 'جرد مفتوح', body: `${counting[0].number} — كمّل العد واعتمده.`, to: '/inventory?tab=counts', at: `${counting[0].date}T09:00:00.000Z` })
+  add('inventory', 'update', counting.length && { id: 'count-open', kind: 'inventory', tone: 'info', title: 'جرد مفتوح', body: `${counting[0].number}، كمّل العد واعتمده.`, to: '/inventory?tab=counts', at: `${counting[0].date}T09:00:00.000Z` })
 
   return ok({ data: items.toSorted((a, b) => (a.tone === 'danger' ? -1 : b.tone === 'danger' ? 1 : 0)) })
 })

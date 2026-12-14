@@ -13,6 +13,8 @@ import { BarList } from '../../components/charts/BarList'
 import { Delta } from '../../components/ui/Delta'
 import { Status } from '../../components/ui/Status'
 import { QueryError } from '../../components/ui/QueryError'
+import { STAGE, BOARD_STAGES } from '../../lib/labels'
+import { useCan } from '../auth/useCan'
 
 const PERIODS = [
   { days: 7, label: '7 أيام', long: 'الأيام السبعة السابقة' },
@@ -51,6 +53,7 @@ export default function DashboardPage() {
         <div className={`grid grid-cols-1 gap-4 lg:grid-cols-3 ${isFetching ? 'is-refetching' : ''}`}>
           <HeroRevenue data={data} period={period} />
           <SecondaryStats data={data} />
+          <Floor data={data} />
           <DailySales data={data} />
           <ByCategory rows={data.by_category} total={data.revenue.total} />
           <NeedsDecision
@@ -162,6 +165,71 @@ function SecondaryStats({ data }) {
         <span>{attendance.late}</span> متأخرون
       </SecondaryStat>
     </div>
+  )
+}
+
+// What is moving through the shop right now, each part shown only to roles that can open it.
+function Floor({ data }) {
+  const seeProduction = useCan('production')
+  const seeStore = useCan('store')
+  const seePurchasing = useCan('purchasing', 'approve')
+  const seeSales = useCan('sales')
+  const { production, web, approvals, channels } = data
+  const max = Math.max(1, ...production.by_stage.map((s) => s.count))
+  const sold = channels.reduce((s, c) => s + c.amount, 0)
+  const online = channels.find((c) => c.id === 'web')?.amount ?? 0
+  const parts = [
+    seeProduction && (
+      <Link key="prod" to={production.late ? '/production?late=1' : '/production'} className="group min-w-0 lg:col-span-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-xs text-fg-2 group-hover:text-fg">أوامر الشغل في المطبعة</span>
+          {production.late ? <span className="text-xs text-bad">{production.late} متأخر</span> : null}
+        </div>
+        <div className="mt-3 grid grid-cols-5 items-end gap-2" style={{ height: 64 }}>
+          {production.by_stage.map((s) => (
+            <div key={s.stage} className="flex h-full flex-col justify-end" title={`${STAGE[s.stage].label}: ${s.count}`}>
+              <div className="rounded-t-[4px] bg-data" style={{ height: `${Math.max(4, (s.count / max) * 100)}%`, opacity: s.stage === 'ready' ? 1 : 0.55 }} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-1.5 grid grid-cols-5 gap-2 text-center text-2xs text-fg-3">
+          {BOARD_STAGES.map((stage) => (
+            <span key={stage} className="truncate">
+              {STAGE[stage].label.split(' ')[0]} <span className="num text-fg-2">{production.by_stage.find((s) => s.stage === stage)?.count}</span>
+            </span>
+          ))}
+        </div>
+      </Link>
+    ),
+    seeStore && (
+      <Link key="web" to="/store?status=new" className="group min-w-0">
+        <div className="text-xs text-fg-2 group-hover:text-fg">طلبات جديدة على الموقع</div>
+        <div className="mt-1.5 font-display text-2xl font-medium leading-none">{number(web.new)}</div>
+        <div className="mt-2 text-xs text-fg-3">{number(web.in_progress)} طلب تاني في التنفيذ والشحن</div>
+      </Link>
+    ),
+    seeSales && (
+      <div key="channel" className="min-w-0">
+        <div className="text-xs text-fg-2">نصيب الموقع من المبيعات</div>
+        <div className="mt-1.5 font-display text-2xl font-medium leading-none">{percent(sold ? online / sold : 0)}</div>
+        <div className="mt-2 text-xs text-fg-3">
+          {compact(online)} من {compact(sold)} {CURRENCY} في الفترة
+        </div>
+      </div>
+    ),
+    seePurchasing && approvals.purchase_orders ? (
+      <Link key="po" to="/purchasing?status=pending" className="group min-w-0">
+        <div className="text-xs text-fg-2 group-hover:text-fg">أوامر شراء مستنية اعتمادك</div>
+        <div className="mt-1.5 font-display text-2xl font-medium leading-none">{number(approvals.purchase_orders)}</div>
+        <div className="mt-2 text-xs text-fg-3">{number(approvals.quotes_waiting)} عرض سعر مستني رد العميل</div>
+      </Link>
+    ) : null,
+  ].filter(Boolean)
+  if (!parts.length) return null
+  return (
+    <section className="panel grid gap-x-8 gap-y-6 p-6 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-5" aria-label="التشغيل الآن">
+      {parts}
+    </section>
   )
 }
 

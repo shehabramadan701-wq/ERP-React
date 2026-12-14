@@ -73,7 +73,7 @@ export function ReturnForm({ open, onClose, invoiceId: given = null }) {
                     <span className="min-w-0">
                       <span className="num block text-sm">{i.number}</span>
                       <span className="block truncate text-xs text-fg-3">
-                        {i.customer?.name} — {dayMonth(i.issue_date)}
+                        {i.customer?.name}، {dayMonth(i.issue_date)}
                       </span>
                     </span>
                     <span className="num text-sm text-fg-2">{amount(i.total)}</span>
@@ -86,7 +86,7 @@ export function ReturnForm({ open, onClose, invoiceId: given = null }) {
         <form id="return-form" noValidate onSubmit={submit} className="flex flex-col gap-5">
           {data ? (
             <p className="text-sm text-fg-2">
-              <span className="num text-fg">{data.invoice.number}</span> — {data.invoice.customer?.name}، الإجمالي {money(data.invoice.total)}
+              <span className="num text-fg">{data.invoice.number}</span>، {data.invoice.customer?.name}، الإجمالي {money(data.invoice.total)}
             </p>
           ) : (
             <div className="skeleton h-5 w-64" />

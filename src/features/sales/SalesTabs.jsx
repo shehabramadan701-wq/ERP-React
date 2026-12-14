@@ -98,7 +98,7 @@ export function QuotesTab() {
           label={`إجراءات ${q.number}`}
           items={[
             { label: 'إرسال للعميل', icon: Send, hidden: !canUpdate || q.status !== 'draft', onSelect: () => run(send(q.id), `اتبعت ${q.number}`) },
-            { label: 'العميل وافق — حوّله لأمر بيع', icon: Check, hidden: !canUpdate || !['draft', 'sent'].includes(q.status), onSelect: () => run(accept(q.id), (r) => `اتعمل أمر البيع ${r.data.order.number}`) },
+            { label: 'العميل وافق، حوّله لأمر بيع', icon: Check, hidden: !canUpdate || !['draft', 'sent'].includes(q.status), onSelect: () => run(accept(q.id), (r) => `اتعمل أمر البيع ${r.data.order.number}`) },
             { label: 'العميل رفض', icon: X, hidden: !canUpdate || !['draft', 'sent'].includes(q.status), danger: true, onSelect: () => setRejecting(q) },
           ]}
         />
@@ -136,7 +136,7 @@ export function QuotesTab() {
 function OrderDetail({ id, onClose }) {
   const { data: o } = useGetOrderQuery(id, { skip: !id })
   return (
-    <Modal open={Boolean(id)} onClose={onClose} size="lg" title={o ? `أمر البيع ${o.number}` : 'أمر البيع'} description={o ? `${o.customer?.name} — التسليم ${dayMonth(o.delivery_date)}` : ''}>
+    <Modal open={Boolean(id)} onClose={onClose} size="lg" title={o ? `أمر البيع ${o.number}` : 'أمر البيع'} description={o ? `${o.customer?.name}، التسليم ${dayMonth(o.delivery_date)}` : ''}>
       {o ? (
         <div className="flex flex-col gap-5">
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">

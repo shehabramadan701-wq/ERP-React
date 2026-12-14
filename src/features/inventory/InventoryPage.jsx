@@ -3,6 +3,7 @@ import { ArrowLeftRight } from 'lucide-react'
 import { useGetWarehousesQuery, useGetStockQuery, useGetMovementsQuery } from './inventoryApi'
 import { useGetProductsQuery } from '../products/productsApi'
 import { MovementForm } from './MovementForm'
+import { CountsTab } from './CountsTab'
 import { useListParams } from '../../lib/hooks'
 import { number, compact, dayMonth, time } from '../../lib/format'
 import { STOCK_LEVEL, MOVEMENT_TYPE } from '../../lib/labels'
@@ -19,6 +20,7 @@ import { useCan } from '../auth/useCan'
 const TABS = [
   { id: 'stock', label: 'الأرصدة' },
   { id: 'movements', label: 'الحركات' },
+  { id: 'counts', label: 'الجرد' },
   { id: 'warehouses', label: 'المخازن' },
 ]
 
@@ -46,7 +48,7 @@ export default function InventoryPage() {
         }
       />
       <Tabs tabs={TABS} current={tab} onSelect={setTab} />
-      {tab === 'stock' ? <StockTab warehouses={warehouses} /> : tab === 'movements' ? <MovementsTab warehouses={warehouses} /> : <WarehousesTab warehouses={warehouses} />}
+      {tab === 'stock' ? <StockTab warehouses={warehouses} /> : tab === 'movements' ? <MovementsTab warehouses={warehouses} /> : tab === 'counts' ? <CountsTab warehouses={warehouses} /> : <WarehousesTab warehouses={warehouses} />}
       <MovementForm open={moving} onClose={() => setMoving(false)} products={products?.data} warehouses={warehouses} />
     </>
   )

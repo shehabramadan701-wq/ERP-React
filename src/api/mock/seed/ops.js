@@ -39,10 +39,10 @@ const ago = (n) => isoDate(daysAgo(n))
 export function seedOperations(db) {
   Object.assign(db, {
     machines: [
-      { id: 1, name: 'هايدلبرج SM 52 — أوفست', kind: 'offset' },
-      { id: 2, name: 'كونيكا مينولتا C4080 — ديجيتال', kind: 'digital' },
-      { id: 3, name: 'رولاند TrueVIS — لارج فورمات', kind: 'large' },
-      { id: 4, name: 'بولار 78 — قص وتشطيب', kind: 'cutter' },
+      { id: 1, name: 'هايدلبرج SM 52', type: 'أوفست', kind: 'offset' },
+      { id: 2, name: 'كونيكا مينولتا C4080', type: 'ديجيتال', kind: 'digital' },
+      { id: 3, name: 'رولاند TrueVIS', type: 'لارج فورمات', kind: 'large' },
+      { id: 4, name: 'بولار 78', type: 'قص وتشطيب', kind: 'cutter' },
     ],
     quotes: [],
     orders: [],
@@ -307,7 +307,7 @@ export function seedOperations(db) {
       order_id: null,
       billed: round2(lineAmount(item) * 3),
       spent: round2(lineAmount(item) * 1.4),
-      deliverables_done: r.int(6, 16),
+      deliverables_done: Math.min(r.int(6, 16), prj.deliverables_total - 1),
       due_date: isoDate(daysFrom(r.int(5, 20))),
       billed_months: [lastMonth],
     })
@@ -387,14 +387,14 @@ export function seedOperations(db) {
 
   /* Settings ----------------------------------------------------------------------------------- */
   db.settings = {
-    company: { name: 'ميركادو للدعاية والتسويق والطباعة', legal_name: 'شركة ميركادو للدعاية والإعلان ش.ذ.م.م', tax_id: '512-884-217', commercial_register: '148236 — القاهرة', phone: '0225 571 840', email: 'hello@mercado.test', address: 'المنطقة الصناعية الأولى، مدينة العبور، القليوبية' },
+    company: { name: 'ميركادو للدعاية والتسويق والطباعة', legal_name: 'شركة ميركادو للدعاية والإعلان ش.ذ.م.م', tax_id: '512-884-217', commercial_register: '148236 القاهرة', phone: '0225 571 840', email: 'hello@mercado.test', address: 'المنطقة الصناعية الأولى، مدينة العبور، القليوبية' },
     tax: { vat_rate: 14, prices_include_vat: false, currency: 'EGP', currency_label: 'ج.م', fiscal_year_start: '01-01' },
     numbering: { invoice: 'INV-{YYYY}-{#####}', quote: 'QT-{YYYY}-{####}', order: 'SO-{YYYY}-{####}', purchase_order: 'PO-{YYYY}-{####}', work_order: 'WO-{YYYY}-{####}', web_order: 'WEB-{YYYY}-{#####}' },
     integrations: [
-      { id: 'website', name: 'الموقع والمتجر', detail: 'mercado.test — مزامنة المنتجات والطلبات', status: 'connected', last_sync: new Date(NOW.getTime() - 7 * 60_000).toISOString() },
+      { id: 'website', name: 'الموقع والمتجر', detail: 'مزامنة المنتجات والطلبات مع mercado.test', status: 'connected', last_sync: new Date(NOW.getTime() - 7 * 60_000).toISOString() },
       { id: 'paymob', name: 'Paymob', detail: 'كروت ومحافظ إلكترونية. التسوية للبنك الأهلي كل أحد', status: 'connected', last_sync: new Date(NOW.getTime() - 42 * 60_000).toISOString() },
       { id: 'eta', name: 'منظومة الفاتورة الإلكترونية', detail: 'مصلحة الضرائب المصرية', status: 'pending', last_sync: null },
-      { id: 'shipping', name: 'شركة الشحن', detail: 'بوسطة — تتبع الشحنات', status: 'disconnected', last_sync: null },
+      { id: 'shipping', name: 'شركة الشحن', detail: 'تتبع الشحنات مع بوسطة', status: 'disconnected', last_sync: null },
     ],
   }
   void MARKETING

@@ -8,8 +8,12 @@ const read = (url, { unwrap = false } = {}) => ({
   ...(unwrap ? { transformResponse: data } : {}),
   providesTags: ['Ops'],
 })
+// A mutation takes either an id or { id, ...body }.
 const write = (method, url) => ({
-  query: ({ id, ...body } = {}) => ({ url: typeof url === 'function' ? url(id) : url, method, body }),
+  query: (arg = {}) => {
+    const { id, ...body } = typeof arg === 'object' ? arg : { id: arg }
+    return { url: typeof url === 'function' ? url(id) : url, method, body }
+  },
   invalidatesTags: BOOKS,
 })
 

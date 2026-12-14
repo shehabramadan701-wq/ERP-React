@@ -34,7 +34,7 @@ function workOrderResource(wo, { withDetail = false } = {}) {
     order: order ? { id: order.id, number: order.number, channel: order.channel } : null,
     quantity: wo.quantity,
     stage: wo.stage,
-    machine: m ? { id: m.id, name: m.name, kind: m.kind } : null,
+    machine: m ? { id: m.id, name: m.name, type: m.type, kind: m.kind } : null,
     assignee: person(wo.assignee_id),
     due_date: wo.due_date,
     late: open && wo.due_date < todayIso(),
@@ -189,7 +189,7 @@ route('POST', '/projects/:id/spend', ({ params, body }) => {
   p.spent = round2(p.spent + amount)
   post(db, {
     date: entry.date,
-    description: `${entry.description} — ${p.number}`,
+    description: `${entry.description}، ${p.number}`,
     source: { type: 'project_cost', id: p.id },
     lines: [{ account: '5103', debit: amount }, { account: body.paid_from, credit: amount }],
     created_by: user.id,
@@ -207,7 +207,7 @@ route('POST', '/projects/:id/bill-month', ({ params }) => {
   if (['on_hold', 'done'].includes(p.status)) invalid({ project: ['المشروع موقوف أو منتهي.'] })
   const inv = issueInvoice(db, {
     customer: find(db.customers, p.customer_id),
-    items: [{ product_id: p.product_id, quantity: 1, unit_price: p.monthly_fee, description: `${find(db.products, p.product_id).name} — شهر ${month}` }],
+    items: [{ product_id: p.product_id, quantity: 1, unit_price: p.monthly_fee, description: `${find(db.products, p.product_id).name} عن شهر ${month}` }],
     userId: currentUser().id,
   })
   p.billed_months.push(month)

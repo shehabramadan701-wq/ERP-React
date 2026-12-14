@@ -154,7 +154,7 @@ Cr stock; an adjustment goes against 5208 stock differences; a transfer posts no
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/customers` | `{ data: [{ id, code, name, type, phone, city, payment_terms, credit_limit }] }`. `type` is `company` or `individual`; companies get `b2b_price` and pay within `payment_terms` days, individuals pay on the day |
+| GET | `/customers` | moved to [Sales](#sales-and-customers) |
 | GET | `/invoices` | filters: `search` (number, customer), `status` |
 | GET | `/invoices/summary` | `{ data: { receivables, open_count, overdue, aging: [{ key, label, amount, count }], issued_this_month, issued_this_month_count } }` — aging keys: `current`, `1_30`, `31_60`, `60_plus` |
 | GET | `/invoices/{id}` | adds `items` |
@@ -203,6 +203,97 @@ Leave request:
   "type": "annual|sick|casual|unpaid", "start_date": "…", "end_date": "…", "days": 3,
   "reason": "…", "status": "pending", "created_at": "…" }
 ```
+
+## Sales and customers
+
+Every list here is a Laravel paginator; lists with status chips add `counts: { <status>: n }` next to `meta`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/quotes` | filters: `search`, `status` (`draft`, `sent`, `accepted`, `rejected`, `expired`). `expired` is derived: sent and past `valid_until` |
+| GET | `/quotes/{id}` | adds `items` |
+| POST | `/quotes` | `customer_id`, `date`, `valid_days`, `items` (same shape as invoices), `send` (bool) |
+| POST | `/quotes/{id}/send` · `/accept` · `/reject` | `accept` creates the sales order and returns `{ data: { quote, order } }`. Accepting an expired or rejected quote → 422 |
+| GET | `/orders` | filters: `search`, `status` (`open`, `confirmed`, `invoiced`, `cancelled`) |
+| GET | `/orders/{id}` | adds `items`, `work_orders`, `invoice` |
+| POST | `/orders/{id}/confirm` | opens one work order per printed line |
+| POST | `/orders/{id}/invoice` | issues the invoice (same postings as `POST /invoices`) |
+| POST | `/orders/{id}/cancel` | 422 once a work order passed design |
+| GET | `/returns` | credit notes, `CN-2026-0001` |
+| GET | `/invoices/{id}/returnable` | `{ data: { invoice, lines: [{ product, quantity, returned, returnable, unit_price }] } }` |
+| POST | `/returns` | `invoice_id`, `reason`, `items: [{ product_id, quantity }]`. More than returnable → 422 on `items.N.quantity`. Posts Dr revenue + VAT / Cr 1105, and puts stocked items back |
+| GET | `/customers` | filters: `search`, `type`. Adds `balance`, `overdue`, `sales_12m`, `last_invoice_date`, `open_orders` |
+| GET | `/customers/{id}` | adds `statement: [{ date, kind, reference, description, debit, credit, balance }]`, newest first |
+| POST / PUT | `/customers`, `/customers/{id}` | `name`, `type` (`company`, `individual`), `phone` (Egyptian mobile `01xxxxxxxxx`), `email?`, `city`, `payment_terms`, `credit_limit` |
+
+## Online store
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/web-orders` | filters: `search`, `status` (`new`, `confirmed`, `in_production`, `shipped`, `delivered`, `cancelled`), `counts` |
+| GET | `/web-orders/{id}` | adds `items`, `work_orders` |
+| POST | `/web-orders/{id}/confirm` · `/ship` · `/deliver` · `/cancel` | `ship` needs every work order `ready`; `deliver` records the cash-on-delivery payment into 1101; `cancel` takes `reason` |
+| GET | `/vendors` | marketplace sellers: `status` (`pending`, `active`, `rejected`), `commission_pct`, `sales`, `owed` |
+| POST | `/vendors/{id}/approve` · `/reject` · `/payouts` | payout `{ amount, account }`, needs `accounting.create`; more than owed → 422 |
+| GET / POST | `/coupons` | `code` (unique), `kind` (`percent`, `amount`), `value`, `scope`, `starts_on`, `ends_on`, `limit` |
+| PATCH | `/coupons/{id}` | `{ active }` |
+| GET | `/store/products` | filters: `search`, `website` (`true`/`false`). Products with `on_website`, `vendor`, `web_sold` |
+| PATCH | `/products/{id}/website` | `{ on_website }` |
+
+## Production and projects
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/work-orders` | filters: `search`, `machine_id`, `late` (bool). Adds `counts` per stage |
+| GET | `/work-orders/{id}` | adds `materials: [{ product, quantity, on_hand }]`, `history: [{ stage, label, at, user }]` |
+| POST | `/work-orders/{id}/advance` | `design → proof → print → finish → ready`. Entering `print` issues the materials from stock (Dr 5101 / Cr 1106); short stock → 422 `{ message }` naming what is missing |
+| PATCH | `/work-orders/{id}` | `machine_id`, `assignee_id`, `due_date` |
+| GET | `/machines` | `{ id, name, type, kind, queue, printing, late }` |
+| GET | `/projects` | filters: `search`, `status` (`planning`, `active`, `review`, `on_hold`, `done`), `kind` |
+| GET | `/projects/{id}` | adds `spend: [{ date, description, amount }]` |
+| PATCH | `/projects/{id}` | `status`, `deliverables_done`. `done` with deliverables left → 422 |
+| POST | `/projects/{id}/spend` | `{ date, description, amount, paid_from }`: Dr 5103 / Cr the paying account |
+| POST | `/projects/{id}/bill-month` | monthly retainers only; once per month → 422 on repeat |
+
+## Purchasing
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/suppliers` | adds `balance`, `open_orders` |
+| GET | `/purchase-orders` | filters: `search`, `status` (`draft`, `pending`, `approved`, `rejected`, `partial`, `received`, `billed`), `counts` |
+| POST | `/purchase-orders` | `supplier_id`, `expected_days`, `items: [{ product_id, quantity, unit_price }]`, `submit` (bool). Only stocked items and materials |
+| POST | `/purchase-orders/{id}/submit` · `/approve` · `/reject` | approve/reject need `purchasing.approve` |
+| POST | `/purchase-orders/{id}/receive` | `lines: [{ product_id, quantity }]`: Dr stock / Cr 2105 |
+| POST | `/purchase-orders/{id}/bill` | supplier bill: Dr 2105 + 1108 VAT / Cr 2101 |
+| GET | `/bills` | filter `status` (`open`, `paid`) |
+| POST | `/bills/{id}/payments` | `{ amount, account }`: Dr 2101 / Cr the paying account |
+
+## Finance
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/treasury` | `{ data: { accounts: [{ code, name, balance, month_in, month_out, trail: [30 daily balances] }], recent } }` |
+| POST | `/treasury/transfers` | `{ from, to, amount, date, note }` between 1101–1104 |
+| GET / POST | `/vouchers` | receipt / payment vouchers read from the journal. Create: `type` (`receipt`, `payment`), `account`, `counter` (leaf account), `amount`, `date`, `description` |
+| GET / POST | `/expenses` | adds `month: [{ account, name, amount }]`. Create: `account` (5xxx), `amount`, `tax?`, `paid_from`, `date`, `description` |
+| GET / POST | `/stock-counts` | `{ warehouse_id }` opens a count sheet with every item's system quantity |
+| PUT | `/stock-counts/{id}` | `lines: [{ product_id, counted }]` |
+| POST | `/stock-counts/{id}/approve` | differences become adjustments against 5208 |
+| GET | `/payroll` | `{ data: { current: { month, status, slips: [{ employee, basic, overtime, bonus, absent_days, late_days, advance, insurance, tax, net }], totals }, history } }` |
+| PUT | `/payroll/inputs/{employee_id}` | `overtime`, `bonus`, `absent`, `late` for the open month |
+| POST | `/payroll/approve` | `hr.approve`; posts the accrual: Dr 5201 gross / Cr 1109 advances, 2104 net payable |
+| POST | `/payroll/pay` | `{ account }`, `accounting.create`; Dr 2104 / Cr the paying account |
+| POST | `/employees/{id}/advances` | `{ amount, account }`; deducted from the next payslip |
+
+## Reports, settings, notifications
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/reports` | the list: `[{ key, title, group, as_of }]` (`as_of` reports take one date) |
+| GET | `/reports/{key}` | `from`, `to`. Returns `{ key, title, from, to, as_of, highlights: [{ label, value, format, note }], columns: [{ key, label, type }], rows, totals, chart: { type: "bars" | "segments", rows, label, format } }`. Keys: `income`, `balance`, `trial`, `sales_channel`, `sales_customer`, `sales_product`, `ar_aging`, `ap_aging`, `inventory_value`, `production`, `payroll`, `vendors`. A row may carry `section` or `subtotal` |
+| GET / PUT | `/settings` | `company`, `tax` (`vat_rate` is read-only), `numbering`, `integrations` |
+| POST | `/settings/integrations/{id}/sync` | updates `last_sync` |
+| GET | `/notifications` | filtered by the user's permissions: `[{ id, kind, tone, title, body, to, at }]`. `to` is an in-app link |
 
 ## Laravel starting points
 

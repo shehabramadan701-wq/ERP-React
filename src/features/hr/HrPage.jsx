@@ -16,6 +16,7 @@ import { number, compact, date, dayMonth, time, days } from '../../lib/format'
 import { EMPLOYEE_STATUS, LEAVE_STATUS, LEAVE_TYPE, ATTENDANCE_STATE } from '../../lib/labels'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Tabs, useTab } from '../../components/ui/Tabs'
+import { PayrollTab } from './PayrollTab'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { DataTable } from '../../components/ui/DataTable'
 import { Pagination } from '../../components/ui/Pagination'
@@ -37,6 +38,7 @@ export default function HrPage() {
     { id: 'employees', label: 'الموظفون' },
     { id: 'leave', label: 'الإجازات', count: pending?.meta.total || null },
     { id: 'attendance', label: 'حضور اليوم' },
+    { id: 'payroll', label: 'الرواتب' },
     { id: 'departments', label: 'الأقسام' },
   ]
   const [tab, setTab] = useTab(tabs)
@@ -64,6 +66,8 @@ export default function HrPage() {
         <LeaveTab />
       ) : tab === 'attendance' ? (
         <AttendanceTab />
+      ) : tab === 'payroll' ? (
+        <PayrollTab />
       ) : (
         <DepartmentsTab departments={departments} />
       )}

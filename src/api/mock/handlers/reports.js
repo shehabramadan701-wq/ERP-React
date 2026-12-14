@@ -140,7 +140,7 @@ const REPORTS = {
         columns: [col('channel', 'القناة'), col('line', 'النشاط'), col('invoices', 'فواتير', 'number'), col('amount', 'المبيعات قبل الضريبة', 'money'), col('share', 'النسبة', 'percent')],
         rows,
         totals: { channel: 'الإجمالي', amount: total, share: 1 },
-        chart: { type: 'bars', rows: rows.map((r) => ({ label: `${r.channel} — ${r.line}`, value: r.amount })) },
+        chart: { type: 'bars', rows: rows.map((r) => ({ label: `${r.channel}، ${r.line}`, value: r.amount })) },
       }
     },
   },

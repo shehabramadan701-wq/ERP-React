@@ -88,7 +88,7 @@ export default function ProjectsPage() {
                         <span className="num">{p.progress}%</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-surface-3">
-                        <div className="h-full rounded-full bg-data" style={{ width: `${Math.max(2, p.progress)}%` }} />
+                        <div className="h-full rounded-full bg-data" style={{ width: `${Math.min(100, Math.max(2, p.progress))}%` }} />
                       </div>
                     </div>
                     <div className="mt-auto flex items-baseline justify-between gap-3 text-xs">
@@ -144,7 +144,7 @@ function ProjectDetail({ id, onClose }) {
   }, [id])
 
   return (
-    <Modal open={Boolean(id)} onClose={onClose} size="lg" title={p?.name ?? 'مشروع'} description={p ? `${p.number} — أمر البيع ${p.order?.number ?? '—'}` : ''}>
+    <Modal open={Boolean(id)} onClose={onClose} size="lg" title={p?.name ?? 'مشروع'} description={p ? `${p.number}، أمر البيع ${p.order?.number ?? '—'}` : ''}>
       {p ? (
         <div className="flex flex-col gap-6">
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
@@ -227,7 +227,7 @@ function ProjectDetail({ id, onClose }) {
                 {p.spend.map((s, i) => (
                   <li key={i} className="flex items-center justify-between gap-3 px-3 py-2.5">
                     <span className="min-w-0 truncate">
-                      {s.description} <span className="text-xs text-fg-3">— {dayMonth(s.date)}</span>
+                      {s.description} <span className="ms-2 text-xs text-fg-3">{dayMonth(s.date)}</span>
                     </span>
                     <span className="num">{amount(s.amount)}</span>
                   </li>

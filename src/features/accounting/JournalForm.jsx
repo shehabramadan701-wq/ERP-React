@@ -100,7 +100,7 @@ export function JournalForm({ open, onClose }) {
                       <option value="">اختر حسابًا</option>
                       {postable.map((a) => (
                         <option key={a.id} value={a.id}>
-                          {a.code} — {a.name}
+                          {a.code}  {a.name}
                         </option>
                       ))}
                     </select>

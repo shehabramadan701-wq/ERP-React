@@ -47,7 +47,7 @@ export default function CustomersPage() {
         <div className="min-w-[200px] max-w-[280px]">
           <div className="truncate">{c.name}</div>
           <div className="text-2xs text-fg-3">
-            {TYPE[c.type]} — {c.city}
+            {TYPE[c.type]}، {c.city}
           </div>
         </div>
       ),
@@ -131,7 +131,7 @@ export default function CustomersPage() {
 function Statement({ id, onClose }) {
   const { data: c } = useGetCustomerQuery(id, { skip: !id })
   return (
-    <Modal open={Boolean(id)} onClose={onClose} size="lg" title={c?.name ?? 'كشف حساب'} description={c ? `${c.code} — ${TYPE[c.type]}، ${c.city}` : ''}>
+    <Modal open={Boolean(id)} onClose={onClose} size="lg" title={c?.name ?? 'كشف حساب'} description={c ? `${c.code}، ${TYPE[c.type]}، ${c.city}` : ''}>
       {c ? (
         <div className="flex flex-col gap-5">
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
@@ -246,8 +246,8 @@ function CustomerForm({ customer, onClose }) {
         </Field>
         <Field label="النوع" error={err('type')}>
           <select className="control" value={values.type} onChange={(e) => set('type', e.target.value)}>
-            <option value="company">شركة — أسعار الشركات وآجل</option>
-            <option value="individual">فرد — قطاعي وكاش</option>
+            <option value="company">شركة (أسعار الشركات وآجل)</option>
+            <option value="individual">فرد (قطاعي وكاش)</option>
           </select>
         </Field>
         <Field label="الموبايل" error={err('phone')}>

@@ -195,7 +195,7 @@ function Vendors() {
                 <div className="min-w-0">
                   <h3 className="truncate text-base">{v.name}</h3>
                   <p className="mt-0.5 text-xs text-fg-3">
-                    {v.category} — {v.owner}، {v.city}
+                    {v.category}، {v.owner}، {v.city}
                   </p>
                 </div>
                 <Status map={VENDOR_STATUS} value={v.status} />

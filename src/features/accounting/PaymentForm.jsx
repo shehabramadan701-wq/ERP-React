@@ -40,7 +40,7 @@ export function PaymentForm({ invoice, onClose }) {
       onClose={onClose}
       size="sm"
       title="تسجيل دفعة"
-      description={invoice ? `${invoice.number} — ${invoice.customer?.name}` : ''}
+      description={invoice ? `${invoice.number}، ${invoice.customer?.name}` : ''}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>

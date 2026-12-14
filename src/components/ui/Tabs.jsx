@@ -16,7 +16,7 @@ export function Tabs({ tabs, current, onSelect }) {
     if (e.key === 'ArrowRight') onSelect(tabs[(i - 1 + tabs.length) % tabs.length].id)
   }
   return (
-    <div role="tablist" className="mb-5 flex gap-1 border-b border-line" onKeyDown={onKeyDown}>
+    <div role="tablist" className="no-scrollbar mb-5 flex gap-1 overflow-x-auto border-b border-line" onKeyDown={onKeyDown}>
       {tabs.map((t) => {
         const active = t.id === current
         return (
@@ -27,7 +27,7 @@ export function Tabs({ tabs, current, onSelect }) {
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onSelect(t.id)}
-            className={`relative -mb-px flex items-center gap-2 px-3 pb-3 pt-1 text-sm transition-colors ${
+            className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3 pb-3 pt-1 text-sm transition-colors ${
               active ? 'text-fg after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-fg' : 'text-fg-3 hover:text-fg-2'
             }`}
           >

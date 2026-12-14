@@ -35,6 +35,9 @@ export const baseApi = createApi({
     'Leave',
     'Attendance',
     'Dashboard',
+    // Every screen added after the first release reads under this one tag: their
+    // documents move money and stock together, so any write refreshes them all.
+    'Ops',
   ],
   endpoints: () => ({}),
 })
@@ -46,3 +49,6 @@ export function listTags(type) {
       ? [...result.data.map(({ id }) => ({ type, id })), { type, id: 'LIST' }]
       : [{ type, id: 'LIST' }]
 }
+
+// What a write to the books can change. Mutations that post to the ledger or move stock invalidate these.
+export const BOOKS = ['Ops', 'Dashboard', 'Account', 'Journal', 'Invoice', 'Stock', 'Product', 'Warehouse', 'Movement', 'Customer', 'Employee']

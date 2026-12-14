@@ -17,7 +17,7 @@ export const inventoryApi = baseApi.injectEndpoints({
     }),
     createMovement: build.mutation({
       query: (body) => ({ url: '/stock-movements', method: 'POST', body }),
-      invalidatesTags: [{ type: 'Movement', id: 'LIST' }, 'Stock', 'Warehouse', 'Product', 'Dashboard', 'Account'],
+      invalidatesTags: ['Ops', { type: 'Movement', id: 'LIST' }, 'Stock', 'Warehouse', 'Product', 'Dashboard', 'Account'],
     }),
   }),
 })

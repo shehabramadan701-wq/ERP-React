@@ -69,11 +69,11 @@ describe('invoices post to the ledger', () => {
 })
 
 describe('payments', () => {
-  const openInvoice = () => db.invoices.find((i) => !i.is_draft && i.total - i.paid > 100)
+  const openInvoice = () => db.invoices.find((i) => !i.is_draft && i.total - i.paid - (i.credited ?? 0) > 100)
 
   test('more than the balance by one piaster is refused on amount', () => {
     const inv = openInvoice()
-    const res = callApi('POST', `/invoices/${inv.id}/payments`, { as: 'accountant@mercado.test', body: { amount: round2(inv.total - inv.paid + 0.01) } })
+    const res = callApi('POST', `/invoices/${inv.id}/payments`, { as: 'accountant@mercado.test', body: { amount: round2(inv.total - inv.paid - (inv.credited ?? 0) + 0.01) } })
     expect(res.status).toBe(422)
     expect(res.body.errors.amount).toBeTruthy()
   })
@@ -127,7 +127,7 @@ describe('stock movements', () => {
   test('after all of the above the books still agree with invoices and stock', () => {
     const tb = trialBalance(db.journal, leaves())
     expect(tb.debit).toBe(tb.credit)
-    const owed = round2(db.invoices.filter((i) => !i.is_draft).reduce((s, i) => s + i.total - i.paid, 0))
+    const owed = round2(db.invoices.filter((i) => !i.is_draft).reduce((s, i) => s + i.total - i.paid - (i.credited ?? 0), 0))
     expect(net('1105')).toBe(owed)
     const value = (type) => round2(db.products.filter((p) => p.type === type).reduce((s, p) => s + Object.values(db.stock[p.id] ?? {}).reduce((q, x) => q + x, 0) * p.cost_price, 0))
     expect(net('1106')).toBe(value('material'))

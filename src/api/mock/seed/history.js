@@ -80,10 +80,23 @@ export function simulate(db) {
     move(date, { type: 'in', product: p, quantity, to: wid, note: `استلام من ${supplier.name}` })
     const net = round2(quantity * p.cost_price)
     const tax = round2(net * VAT_RATE)
+    const bill = {
+      id: db.bills.length + 1,
+      number: docNumber(db, 'BILL', isoDate(date)),
+      supplier_id: supplier.id,
+      date: isoDate(date),
+      due_date: isoDate(daysFrom(supplier.payment_terms, date)),
+      items: [{ product_id: p.id, description: p.name, quantity, unit_price: p.cost_price }],
+      subtotal: net,
+      tax,
+      total: round2(net + tax),
+      paid: 0,
+    }
+    db.bills.push(bill)
     book({
       date: isoDate(date),
-      description: `فاتورة مورد — ${supplier.name} (${p.name})`,
-      source: { type: 'purchase', supplier_id: supplier.id },
+      description: `فاتورة مورد ${bill.number} — ${supplier.name} (${p.name})`,
+      source: { type: 'bill', id: bill.id },
       lines: [
         { account: inventoryAccount(p), debit: net },
         { account: '1108', debit: tax },
@@ -92,7 +105,7 @@ export function simulate(db) {
     })
     const due = isoDate(daysFrom(supplier.payment_terms, date))
     if (!supplierPayments.has(due)) supplierPayments.set(due, [])
-    supplierPayments.get(due).push({ amount: round2(net + tax), supplier })
+    supplierPayments.get(due).push({ amount: round2(net + tax), supplier, bill })
   }
   const restockLevel = (p) => Math.round(p.reorder_level * 2)
 
@@ -266,10 +279,13 @@ export function simulate(db) {
       if (amount > 0) receive(date, pay.invoice, amount, pay.account)
     }
     for (const pay of supplierPayments.get(iso) ?? []) {
+      const payment = { id: db.billPayments.length + 1, bill_id: pay.bill.id, date: iso, amount: pay.amount, account: '1102' }
+      db.billPayments.push(payment)
+      pay.bill.paid = round2(pay.bill.paid + pay.amount)
       book({
         date: iso,
-        description: `سداد للمورد ${pay.supplier.name}`,
-        source: { type: 'supplier_payment', supplier_id: pay.supplier.id },
+        description: `سداد ${pay.bill.number} للمورد ${pay.supplier.name}`,
+        source: { type: 'bill_payment', id: payment.id },
         lines: [{ account: '2101', debit: pay.amount }, { account: '1102', credit: pay.amount }],
       })
     }
@@ -324,8 +340,11 @@ export function simulate(db) {
     const dom = date.getDate()
     if (dom === 5) {
       const month = new Intl.DateTimeFormat('ar-EG', { month: 'long' }).format(date)
-      const expense = (account, amount, description, from) =>
-        book({ date: iso, description, source: { type: 'expense' }, created_by: ACCOUNTANT, lines: [{ account, debit: amount }, { account: payFrom(from, amount), credit: amount }] })
+      const expense = (account, amount, description, from) => {
+        const record = { id: db.expenses.length + 1, date: iso, account, amount, description, paid_from: payFrom(from, amount), user_id: ACCOUNTANT }
+        db.expenses.push(record)
+        book({ date: iso, description, source: { type: 'expense', id: record.id }, created_by: ACCOUNTANT, lines: [{ account, debit: amount }, { account: record.paid_from, credit: amount }] })
+      }
       expense('5202', 93_000, `إيجار المطبعة والمعرض — ${month}`, '1102')
       expense('5203', r.int(18, 27) * 1000, `كهرباء ومياه المطبعة — ${month}`, '1102')
       expense('5204', r.int(5, 22) * 1000, r.pick(['صيانة ماكينة الأوفست', 'قطع غيار ماكينة الديجيتال', 'صيانة ماكينة القص']), '1101')
@@ -334,13 +353,18 @@ export function simulate(db) {
       expense('5209', r.int(3, 9) * 1000, 'مصروفات نثرية', '1101')
     }
     if (dom === 25 || dom === 26) {
-      const payroll = employees.filter((e) => e.status !== 'terminated' && e.hire_date <= iso).reduce((s, e) => s + e.salary, 0)
+      const staff = employees.filter((e) => e.status !== 'terminated' && e.hire_date <= iso)
+      const payroll = staff.reduce((s, e) => s + e.salary, 0)
       const month = new Intl.DateTimeFormat('ar-EG', { month: 'long' }).format(date)
+      const key = iso.slice(0, 7)
       if (dom === 25) {
-        book({ date: iso, description: `استحقاق رواتب ${month}`, source: { type: 'payroll' }, created_by: ACCOUNTANT, lines: [{ account: '5201', debit: payroll }, { account: '2104', credit: payroll }] })
+        db.payrollRuns.push({ month: key, employees_count: staff.length, gross: payroll, deductions: 0, net: payroll, status: 'approved', approved_on: iso, paid_on: null })
+        book({ date: iso, description: `استحقاق رواتب ${month}`, source: { type: 'payroll', month: key }, created_by: ACCOUNTANT, lines: [{ account: '5201', debit: payroll }, { account: '2104', credit: payroll }] })
       } else {
         const owed = -funds('2104')
-        if (owed > 0) book({ date: iso, description: `صرف رواتب ${month}`, source: { type: 'payroll' }, created_by: ACCOUNTANT, lines: [{ account: '2104', debit: owed }, { account: '1102', credit: owed }] })
+        const run = db.payrollRuns.find((x) => x.month === key)
+        if (run && owed > 0) Object.assign(run, { status: 'paid', paid_on: iso, paid_from: '1102' })
+        if (owed > 0) book({ date: iso, description: `صرف رواتب ${month}`, source: { type: 'payroll_payment', month: key }, created_by: ACCOUNTANT, lines: [{ account: '2104', debit: owed }, { account: '1102', credit: owed }] })
       }
     }
   }

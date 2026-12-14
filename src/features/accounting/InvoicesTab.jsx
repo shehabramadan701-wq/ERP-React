@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Banknote } from 'lucide-react'
+import { Banknote, Undo2 } from 'lucide-react'
 import { useGetInvoicesQuery, useGetInvoiceSummaryQuery } from './accountingApi'
 import { PaymentForm } from './PaymentForm'
+import { ReturnForm } from '../sales/ReturnForm'
 import { useListParams } from '../../lib/hooks'
 import { number, amount, compact, money, dayMonth, days, count } from '../../lib/format'
 import { INVOICE_STATUS } from '../../lib/labels'
@@ -47,7 +48,9 @@ export function InvoicesTab() {
   const query = { search: params.search, status: params.status, page: params.page }
   const { data, isLoading, isFetching, error, refetch } = useGetInvoicesQuery(query)
   const [paying, setPaying] = useState(null)
+  const [returning, setReturning] = useState(null)
   const canCollect = useCan('accounting', 'create')
+  const canReturn = useCan('sales', 'create')
 
   const columns = [
     { key: 'number', header: 'رقم الفاتورة', render: (i) => <span className="num whitespace-nowrap text-fg-2">{i.number}</span> },
@@ -78,7 +81,10 @@ export function InvoicesTab() {
       render: (i) => (
         <Menu
           label={`إجراءات ${i.number}`}
-          items={[{ label: 'تسجيل دفعة', icon: Banknote, hidden: !canCollect, disabled: i.balance === 0 || i.status === 'draft', onSelect: () => setPaying(i) }]}
+          items={[
+            { label: 'تسجيل دفعة', icon: Banknote, hidden: !canCollect, disabled: i.balance === 0 || i.status === 'draft', onSelect: () => setPaying(i) },
+            { label: 'مرتجع على الفاتورة', icon: Undo2, hidden: !canReturn, disabled: i.status === 'draft', onSelect: () => setReturning(i.id) },
+          ]}
         />
       ),
     },
@@ -107,6 +113,7 @@ export function InvoicesTab() {
         </div>
       )}
       <PaymentForm invoice={paying} onClose={() => setPaying(null)} />
+      <ReturnForm open={returning !== null} invoiceId={returning} onClose={() => setReturning(null)} />
     </>
   )
 }

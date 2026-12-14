@@ -12,8 +12,6 @@ import { balances, signedBalance } from '../../../domain/ledger'
 import { round2, toPiasters } from '../../../domain/money'
 import { currentUser, authorize } from './auth'
 
-route('GET', '/customers', () => ok({ data: db.customers }))
-
 route('GET', '/invoices', ({ query }) => {
   let rows = db.invoices.map((i) => invoiceResource(i))
   rows = rows.filter(
@@ -112,7 +110,7 @@ route('POST', '/invoices/:id/payments', ({ params, body }) => {
   authorize('accounting', 'create')
   const inv = find(db.invoices, params.id) ?? notFound()
   if (inv.is_draft) invalid({ amount: ['اعتمد الفاتورة أولًا قبل تسجيل دفعة.'] })
-  const balance = round2(inv.total - inv.paid)
+  const balance = round2(inv.total - inv.paid - (inv.credited ?? 0))
   const account = String(body.account || '1102')
   validate({ ...body, account }, {
     amount: [

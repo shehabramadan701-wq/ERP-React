@@ -8,15 +8,15 @@ export const hrApi = baseApi.injectEndpoints({
     }),
     createEmployee: build.mutation({
       query: (body) => ({ url: '/employees', method: 'POST', body }),
-      invalidatesTags: [{ type: 'Employee', id: 'LIST' }, 'Department'],
+      invalidatesTags: ['Ops', { type: 'Employee', id: 'LIST' }, 'Department'],
     }),
     updateEmployee: build.mutation({
       query: ({ id, ...body }) => ({ url: `/employees/${id}`, method: 'PUT', body }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'Employee', id }, { type: 'Employee', id: 'LIST' }, 'Department'],
+      invalidatesTags: (_r, _e, { id }) => ['Ops', { type: 'Employee', id }, { type: 'Employee', id: 'LIST' }, 'Department'],
     }),
     deleteEmployee: build.mutation({
       query: (id) => ({ url: `/employees/${id}`, method: 'DELETE' }),
-      invalidatesTags: [{ type: 'Employee', id: 'LIST' }, 'Department', 'Attendance'],
+      invalidatesTags: ['Ops', { type: 'Employee', id: 'LIST' }, 'Department', 'Attendance'],
     }),
     getDepartments: build.query({
       query: () => '/departments',
@@ -29,7 +29,7 @@ export const hrApi = baseApi.injectEndpoints({
     }),
     decideLeave: build.mutation({
       query: ({ id, status }) => ({ url: `/leave-requests/${id}`, method: 'PATCH', body: { status } }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'Leave', id }, { type: 'Leave', id: 'LIST' }, 'Dashboard'],
+      invalidatesTags: (_r, _e, { id }) => ['Ops', { type: 'Leave', id }, { type: 'Leave', id: 'LIST' }, 'Dashboard'],
     }),
     getAttendanceToday: build.query({
       query: () => '/attendance/today',

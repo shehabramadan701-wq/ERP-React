@@ -59,7 +59,25 @@ export function postMovement(db, m, product, userId) {
 
 // Issuing an invoice: the sale entry, then stock out and cost of sales for ready goods.
 export function postInvoice(db, inv, customer, userId) {
-  const byLine = (line) => round2(inv.items.filter((it) => it.line === line).reduce((s, it) => s + lineAmount(it), 0))
+  // Items a website seller supplies: Mercado books its commission, the rest is owed to the seller.
+  const vendorOf = (it) => {
+    const p = db.products.find((x) => x.id === it.product_id)
+    return p?.vendor_id ? db.vendors?.find((v) => v.id === p.vendor_id) : null
+  }
+  const own = inv.items.filter((it) => !vendorOf(it))
+  const byLine = (line) => round2(own.filter((it) => it.line === line).reduce((s, it) => s + lineAmount(it), 0))
+  let commission = 0
+  let owed = 0
+  for (const it of inv.items) {
+    const v = vendorOf(it)
+    if (!v) continue
+    const amount = lineAmount(it)
+    const cut = round2((amount * v.commission_pct) / 100)
+    commission = round2(commission + cut)
+    owed = round2(owed + amount - cut)
+    v.earned = round2((v.earned ?? 0) + amount - cut)
+    v.sales = round2((v.sales ?? 0) + amount)
+  }
   post(db, {
     date: inv.issue_date,
     description: `فاتورة ${inv.number} — ${customer.name}`,
@@ -68,6 +86,8 @@ export function postInvoice(db, inv, customer, userId) {
       { account: '1105', debit: inv.total },
       { account: '4101', credit: byLine('print') },
       { account: '4102', credit: byLine('ads') },
+      { account: '4103', credit: commission },
+      { account: '2102', credit: owed },
       { account: '2103', credit: inv.tax },
     ],
     created_by: userId,

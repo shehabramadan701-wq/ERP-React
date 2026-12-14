@@ -55,7 +55,7 @@ export function productResource(p, { withStock = false } = {}) {
   const tracked = isTracked(p)
   const qty = tracked ? productQty(p.id) : null
   const line = db.lines.find((l) => l.id === p.line)
-  const vendor = p.vendor_id ? find(db.suppliers, p.vendor_id) : null
+  const vendor = p.vendor_id ? find(db.vendors, p.vendor_id) : null
   const res = {
     id: p.id,
     sku: p.sku,
@@ -134,7 +134,7 @@ export function movementResource(m) {
 
 export function invoiceStatus(inv) {
   if (inv.is_draft) return 'draft'
-  if (inv.paid >= inv.total) return 'paid'
+  if (inv.paid + (inv.credited ?? 0) >= inv.total) return 'paid'
   if (inv.due_date < isoDate(today())) return 'overdue'
   if (inv.paid > 0) return 'partial'
   return 'unpaid'
@@ -152,7 +152,8 @@ export function invoiceResource(inv, { withItems = false } = {}) {
     tax: inv.tax,
     total: inv.total,
     paid: inv.paid,
-    balance: round2(inv.total - inv.paid),
+    credited: inv.credited ?? 0,
+    balance: round2(inv.total - inv.paid - (inv.credited ?? 0)),
     status: invoiceStatus(inv),
     channel: inv.channel ?? 'direct',
     days_overdue: Math.max(0, Math.round((today() - new Date(inv.due_date + 'T00:00:00')) / 86_400_000)),

@@ -6,6 +6,7 @@ import { lines, categories, products, warehouses } from './catalog'
 import { accounts } from './chart'
 import { customers, suppliers } from './parties'
 import { simulate } from './history'
+import { seedOperations } from './ops'
 
 export const db = {
   lines,
@@ -18,6 +19,10 @@ export const db = {
   suppliers,
   invoices: [],
   payments: [],
+  bills: [],
+  billPayments: [],
+  expenses: [],
+  payrollRuns: [],
   accounts,
   journal: [],
   sequences: {},
@@ -35,6 +40,7 @@ warehouses.forEach((w, i) => {
 })
 
 simulate(db)
+seedOperations(db)
 
 export function nextId(collection) {
   return collection.reduce((m, x) => Math.max(m, x.id), 0) + 1

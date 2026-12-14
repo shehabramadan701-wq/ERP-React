@@ -13,11 +13,11 @@ export const accountingApi = baseApi.injectEndpoints({
     }),
     createInvoice: build.mutation({
       query: (body) => ({ url: '/invoices', method: 'POST', body }),
-      invalidatesTags: [{ type: 'Invoice', id: 'LIST' }, { type: 'Invoice', id: 'SUMMARY' }, 'Dashboard', 'Account', 'Stock', 'Product', 'Warehouse', { type: 'Movement', id: 'LIST' }],
+      invalidatesTags: ['Ops', { type: 'Invoice', id: 'LIST' }, { type: 'Invoice', id: 'SUMMARY' }, 'Dashboard', 'Account', 'Stock', 'Product', 'Warehouse', { type: 'Movement', id: 'LIST' }],
     }),
     recordPayment: build.mutation({
       query: ({ id, amount, account }) => ({ url: `/invoices/${id}/payments`, method: 'POST', body: { amount, account } }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'Invoice', id }, { type: 'Invoice', id: 'LIST' }, { type: 'Invoice', id: 'SUMMARY' }, 'Dashboard', 'Account'],
+      invalidatesTags: (_r, _e, { id }) => ['Ops', { type: 'Invoice', id }, { type: 'Invoice', id: 'LIST' }, { type: 'Invoice', id: 'SUMMARY' }, 'Dashboard', 'Account'],
     }),
     getCustomers: build.query({
       query: () => '/customers',
@@ -30,7 +30,7 @@ export const accountingApi = baseApi.injectEndpoints({
     }),
     createJournal: build.mutation({
       query: (body) => ({ url: '/journal-entries', method: 'POST', body }),
-      invalidatesTags: [{ type: 'Journal', id: 'LIST' }, 'Account'],
+      invalidatesTags: ['Ops', { type: 'Journal', id: 'LIST' }, 'Account'],
     }),
     getAccounts: build.query({
       query: () => '/accounts',

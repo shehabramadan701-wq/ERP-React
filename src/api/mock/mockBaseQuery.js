@@ -27,7 +27,8 @@ export async function mockBaseQuery(args, api) {
 
     const result = found.handler({ params: found.params, query, body: body ?? {} })
     if (import.meta.env.DEV) console.debug('[mock]', method, url, result.status)
-    return { data: result.body, meta: { status: result.status } }
+    // A copy, like JSON over the wire: Redux freezes what it stores, and the mock keeps editing its own records.
+    return { data: result.body == null ? result.body : structuredClone(result.body), meta: { status: result.status } }
   } catch (err) {
     if (err instanceof HttpError) {
       if (err.status === 401) api.dispatch(sessionExpired())

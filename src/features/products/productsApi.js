@@ -13,15 +13,15 @@ export const productsApi = baseApi.injectEndpoints({
     }),
     createProduct: build.mutation({
       query: (body) => ({ url: '/products', method: 'POST', body }),
-      invalidatesTags: [{ type: 'Product', id: 'LIST' }, 'Category', 'Stock'],
+      invalidatesTags: ['Ops', { type: 'Product', id: 'LIST' }, 'Category', 'Stock'],
     }),
     updateProduct: build.mutation({
       query: ({ id, ...body }) => ({ url: `/products/${id}`, method: 'PUT', body }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'Product', id }, { type: 'Product', id: 'LIST' }, 'Stock'],
+      invalidatesTags: (_r, _e, { id }) => ['Ops', { type: 'Product', id }, { type: 'Product', id: 'LIST' }, 'Stock'],
     }),
     deleteProduct: build.mutation({
       query: (id) => ({ url: `/products/${id}`, method: 'DELETE' }),
-      invalidatesTags: [{ type: 'Product', id: 'LIST' }, 'Category', 'Stock'],
+      invalidatesTags: ['Ops', { type: 'Product', id: 'LIST' }, 'Category', 'Stock'],
     }),
     getCategories: build.query({
       query: () => '/categories',

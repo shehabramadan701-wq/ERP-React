@@ -81,6 +81,15 @@ route('GET', '/dashboard/summary', ({ query }) => {
       by_category,
       by_line,
       recent_invoices: invoices.filter((i) => i.status !== 'draft').slice(0, 9),
+      channels: ['direct', 'web'].map((id) => ({ id, name: id === 'web' ? 'الموقع والمتجر' : 'مبيعات مباشرة', amount: round2(sum(inPeriod.filter((i) => (i.channel ?? 'direct') === id), (i) => i.subtotal)) })),
+      production: {
+        open: db.workOrders.filter((w) => !['ready', 'delivered'].includes(w.stage)).length,
+        late: db.workOrders.filter((w) => !['ready', 'delivered'].includes(w.stage) && w.due_date < to).length,
+        ready: db.workOrders.filter((w) => w.stage === 'ready').length,
+        by_stage: ['design', 'proof', 'print', 'finish', 'ready'].map((stage) => ({ stage, count: db.workOrders.filter((w) => w.stage === stage).length })),
+      },
+      web: { new: db.webOrders.filter((w) => w.status === 'new').length, in_progress: db.webOrders.filter((w) => ['confirmed', 'in_production', 'shipped'].includes(w.status)).length },
+      approvals: { purchase_orders: db.purchaseOrders.filter((po) => po.status === 'pending').length, quotes_waiting: db.quotes.filter((q) => q.status === 'sent' && q.valid_until >= to).length },
       attention: {
         leave_requests: db.leaves.filter((l) => l.status === 'pending').map(leaveResource),
         overdue_invoices: overdue.toSorted((a, b) => b.balance - a.balance).slice(0, 4),

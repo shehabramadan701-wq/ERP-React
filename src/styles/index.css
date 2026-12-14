@@ -1,0 +1,455 @@
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-600.css';
+@import '@fontsource-variable/alexandria/wght.css';
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   Design tokens
+   One data colour, neutral graphite surfaces, no gradients.
+   Shadows exist only on things that float (menus, dialogs, toasts).
+   ------------------------------------------------------------------ */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141414;
+  --surface: #1a1a1a;
+  --surface-2: #212121;
+  --surface-3: #292929;
+  --line: #2a2a2a;
+  --line-soft: #222222;
+  --text: #ededed;
+  --text-2: #a1a1a1;
+  --text-3: #707070;
+
+  --ink: #ededed; /* primary button fill */
+  --ink-text: #141414;
+
+  --data: #338ced; /* the one chart / focus colour */
+  --data-wash: rgb(51 140 237 / 0.12);
+  /* Ordinal steps of the same blue, for ordered parts of one whole (validated) */
+  --seq-1: #9dc8f7;
+  --seq-2: #519ced;
+  --seq-3: #2370cd;
+  --seq-4: #1757ac;
+
+  --good: #46b37f;
+  --warn: #d6a23a;
+  --bad: #e5604f;
+  --good-wash: rgb(70 179 127 / 0.12);
+  --warn-wash: rgb(214 162 58 / 0.12);
+  --bad-wash: rgb(229 96 79 / 0.12);
+
+  --float-shadow: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
+  --scrim: rgb(0 0 0 / 0.55);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f5f3;
+  --surface: #ffffff;
+  --surface-2: #f2f2f0;
+  --surface-3: #e9e9e6;
+  --line: #e3e3df;
+  --line-soft: #eeeeeb;
+  --text: #191919;
+  --text-2: #5b5b58;
+  --text-3: #8b8b87;
+
+  --ink: #191919;
+  --ink-text: #ffffff;
+
+  --data: #257de0;
+  --data-wash: rgb(37 125 224 / 0.1);
+  --seq-1: #84b9f3;
+  --seq-2: #338ced;
+  --seq-3: #2370cd;
+  --seq-4: #0f4a96;
+
+  --good: #23845a;
+  --warn: #a8720c;
+  --bad: #c8412f;
+  --good-wash: rgb(35 132 90 / 0.1);
+  --warn-wash: rgb(168 114 12 / 0.1);
+  --bad-wash: rgb(200 65 47 / 0.1);
+
+  --float-shadow: 0 16px 40px rgb(20 20 20 / 0.14), 0 2px 6px rgb(20 20 20 / 0.08);
+  --scrim: rgb(20 20 20 / 0.35);
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-display: 'Alexandria Variable', 'IBM Plex Sans Arabic', sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-ink: var(--ink);
+  --color-ink-text: var(--ink-text);
+  --color-data: var(--data);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+
+  /* Type scale — 12 / 13 / 14 / 16 / 20 / 24 / 32 / 56 */
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-hero: 3.5rem;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--data-wash);
+  }
+  :focus-visible {
+    outline: 2px solid var(--data);
+    outline-offset: 2px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    line-height: 1.3;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Components — small, hand-named primitives
+   ------------------------------------------------------------------ */
+@layer components {
+  /* Tabular figures for columns. Latin digits already order correctly inside
+     Arabic text; only signed values and ranges need the .ltr wrapper. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .ltr {
+    display: inline-block;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding-inline: 0.875rem;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition: background-color 120ms, border-color 120ms, color 120ms;
+  }
+  .btn svg {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--ink-text);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 86%, var(--bg));
+  }
+  .btn-secondary {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--surface-3);
+  }
+  .btn-ghost {
+    color: var(--text-2);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .btn-danger {
+    background: var(--bad);
+    color: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--bad) 85%, #000);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-sm {
+    height: 1.875rem;
+    padding-inline: 0.625rem;
+    font-size: var(--text-xs);
+  }
+  .btn-icon {
+    width: 2.25rem;
+    padding: 0;
+  }
+  .btn-icon.btn-sm {
+    width: 1.875rem;
+  }
+
+  /* Form controls */
+  .field-label {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--text-2);
+    margin-block-end: 0.375rem;
+  }
+  .control {
+    width: 100%;
+    height: 2.25rem;
+    padding-inline: 0.75rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: var(--text-sm);
+    transition: border-color 120ms;
+  }
+  /* Spinner arrows overlap the digits in RTL and are slower than typing. */
+  input[type='number'].control {
+    appearance: textfield;
+  }
+  input[type='number'].control::-webkit-inner-spin-button,
+  input[type='number'].control::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  textarea.control {
+    height: auto;
+    padding-block: 0.5rem;
+    resize: vertical;
+  }
+  .control::placeholder {
+    color: var(--text-3);
+  }
+  .control:hover {
+    border-color: color-mix(in srgb, var(--line) 60%, var(--text-3));
+  }
+  .control:focus {
+    outline: none;
+    border-color: var(--data);
+  }
+  .control[aria-invalid='true'] {
+    border-color: var(--bad);
+  }
+  select.control {
+    appearance: none;
+    padding-inline-end: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 0.625rem center;
+  }
+  .field-error {
+    margin-block-start: 0.375rem;
+    font-size: var(--text-xs);
+    color: var(--bad);
+  }
+
+  /* Tables */
+  .table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-sm);
+  }
+  .table th {
+    text-align: start;
+    font-weight: 500;
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    padding: 0.625rem 1rem;
+    border-block-end: 1px solid var(--line);
+    white-space: nowrap;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .table td {
+    padding: 0.75rem 1rem;
+    border-block-end: 1px solid var(--line-soft);
+    vertical-align: middle;
+  }
+  .table tbody tr:last-child td {
+    border-block-end: 0;
+  }
+  .table tbody tr {
+    transition: background-color 100ms;
+  }
+  .table tbody tr:hover {
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+  .table .cell-end {
+    text-align: end;
+  }
+
+  /* Status pill — a dot + a word, never colour alone */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    font-size: var(--text-xs);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .status::before {
+    content: '';
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 999px;
+    background: var(--text-3);
+    flex: none;
+  }
+  .status[data-tone='good']::before {
+    background: var(--good);
+  }
+  .status[data-tone='warn']::before {
+    background: var(--warn);
+  }
+  .status[data-tone='bad']::before {
+    background: var(--bad);
+  }
+  .status[data-tone='data']::before {
+    background: var(--data);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    height: 1.375rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text-2);
+    font-size: var(--text-2xs);
+    white-space: nowrap;
+  }
+
+  /* Segmented control */
+  .segmented {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .segmented button {
+    height: 1.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 6px;
+    font-size: var(--text-xs);
+    color: var(--text-2);
+  }
+  .segmented button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* Things that float — the only place shadows are allowed */
+  .floating {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--float-shadow);
+  }
+  :root[data-theme='dark'] .floating {
+    background: #1f1f1f;
+  }
+
+  .skeleton {
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  .fade-in {
+    animation: fade-in 160ms ease-out;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  .scrim-in {
+    animation: scrim-in 160ms ease-out;
+  }
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .is-refetching {
+    opacity: 0.55;
+    transition: opacity 150ms;
+  }
+}
